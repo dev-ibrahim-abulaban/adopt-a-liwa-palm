@@ -4,12 +4,14 @@
     $steps = __('site.dash.adopter.steps');
     $season = $adoptions->first()?->season() ?? now()->year + 1;
 @endphp
-<x-dash.shell :user="$user" :title="__('site.dash.adopter.title')" :nav="[
-    ['overview', __('site.dash.nav.palms'), $adoptions->count()],
-    ['on-map', __('site.dash.nav.on_map'), null],
-    [route('dashboard.messages'), __('site.dash.nav.messages'), $inbox->sum('unread') ?: null],
-]">
-    <div id="overview" class="scroll-mt-24 flex flex-wrap items-end justify-between gap-4">
+<x-dash.shell :user="$user" :title="$section === 'map' ? __('site.dash.adopter.where') : __('site.dash.adopter.title')" :nav="$nav">
+    @if ($section === 'map')
+        <h1 class="text-2xl font-bold sm:text-3xl">{{ __('site.dash.adopter.where') }}</h1>
+        <x-dash.card :title="__('site.dash.adopter.where')" :action="__('site.dash.back_to_map')" :action-href="route('home')" class="mt-6">
+            <div class="px-4 pb-4"><div class="h-[60vh] min-h-[420px] overflow-hidden rounded-xl" data-map='@json($map)' data-mode="mini"></div></div>
+        </x-dash.card>
+    @else
+    <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold sm:text-3xl">{{ __('site.dash.adopter.title') }}</h1>
             <p class="mt-1 text-muted">{{ __('site.dash.adopter.lead') }}</p>
@@ -32,8 +34,7 @@
             <a href="{{ route('home') }}" class="mt-6 inline-block rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white">{{ __('site.dash.back_to_map') }}</a>
         </div>
     @else
-        <div class="mt-6 grid gap-6 xl:grid-cols-[1fr_440px] [&>*]:min-w-0">
-            <div class="grid content-start gap-5">
+        <div class="mt-6 grid gap-5 2xl:grid-cols-2">
                 @foreach ($adoptions as $adoption)
                     @php
                         $palm = $adoption->palm;
@@ -86,17 +87,7 @@
                         </div>
                     </article>
                 @endforeach
-            </div>
-
-            <div class="grid content-start gap-6">
-                <x-dash.card id="on-map" :title="__('site.dash.adopter.where')" :action="__('site.dash.back_to_map')" :action-href="route('home')">
-                    <div class="px-4 pb-4"><div class="h-72 overflow-hidden rounded-xl" data-map='@json($map)' data-mode="mini"></div></div>
-                </x-dash.card>
-
-                <x-dash.card id="messages" :title="__('site.dash.chat.title')" :action="__('site.dash.chat.open')" :action-href="route('dashboard.messages')" class="overflow-hidden">
-                    @include('dashboard._inbox', ['inbox' => $inbox->take(5), 'open' => null])
-                </x-dash.card>
-            </div>
         </div>
+    @endif
     @endif
 </x-dash.shell>

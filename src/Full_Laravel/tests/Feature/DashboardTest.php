@@ -64,13 +64,27 @@ class DashboardTest extends TestCase
         $this->post('/en/login', ['email' => 'admin@example.test', 'password' => 'wrong'])->assertSessionHasErrors('email');
         $this->post('/en/login', ['email' => 'admin@example.test', 'password' => DemoSeeder::PASSWORD])->assertRedirect('/en/dashboard');
 
-        $this->get('/en/dashboard')->assertOk()->assertSee('Every farm, owner, palm and adopter')->assertSee('Sample farm 7')->assertSee('owner2@example.test');
+        // Each part of the dashboard is its own screen.
+        $this->get('/en/dashboard')->assertOk()->assertSee('Every farm, owner, palm and adopter')->assertSee('/en/dashboard/requests')->assertDontSee('owner2@example.test');
+        $this->get('/en/dashboard/farms')->assertOk()->assertSee('Sample farm 7')->assertDontSee('owner2@example.test');
+        $this->get('/en/dashboard/people')->assertOk()->assertSee('owner2@example.test')->assertDontSee('Sample farm 7');
+        $this->get('/en/dashboard/map')->assertOk()->assertSee('data-map', false);
+        $this->get('/en/dashboard/adoptions')->assertOk();
+        $this->get('/ar/dashboard/requests')->assertOk()->assertSee('طلبات');
+        $this->get('/en/dashboard/claim')->assertNotFound();
+        $this->get('/en/dashboard/nope')->assertNotFound();
         $this->post('/en/logout')->assertRedirect('/en');
 
         $this->actingAs($this->user('owner'))->get('/en/dashboard')->assertOk()
-            ->assertSee('Sample family farm, Liwa')->assertSee('Payment requests')->assertDontSee('Sample farm 7');
+            ->assertSee('Sample family farm, Liwa')->assertDontSee('Sample farm 7');
+        $this->get('/en/dashboard/adoptions')->assertOk()->assertSee('Payment requests');
+        $this->get('/en/dashboard/farm')->assertOk()->assertSee('My palms');
+        $this->get('/ar/dashboard/claim')->assertOk()->assertSee('name="proof"', false);
+        $this->get('/en/dashboard/people')->assertNotFound();
         $this->actingAs($this->user('adopter'))->get('/ar/dashboard')->assertOk()
             ->assertSee('نخيلي')->assertSee('وقت الحصاد');
+        $this->get('/en/dashboard/map')->assertOk()->assertSee('data-map', false);
+        $this->get('/en/dashboard/requests')->assertNotFound();
         $this->actingAs($this->user('keeper'))->get('/en/dashboard')->assertRedirect('/admin');
     }
 

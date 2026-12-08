@@ -6,7 +6,7 @@ The same app as `src/web`, built with Laravel 13 and a Filament 5 admin panel. A
 
 **Public site** at `/en` (default) and `/ar` (right to left). Visitors can adopt without an account.
 
-- Home: a full-screen map of Liwa: farm pins when zoomed out, plot outlines and numbers closer in, and every palm coloured by status once zoomed in (loaded for the area in view from `/{locale}/map/palms?bbox=`) (available, reserved, adopted, harvest time), search, status filters and a palm card; then how it works, palms to adopt, the latest keeper updates and the July harvest sign-up. The map uses Leaflet with Esri satellite imagery or OpenStreetMap.
+- Home: a full-screen map of Liwa: farm pins when zoomed out and every palm coloured by status once zoomed in. Only approved farms (and the sample farms) are on it; plots without an owner are not shown (loaded for the area in view from `/{locale}/map/palms?bbox=`) (available, reserved, adopted, harvest time), search, status filters and a palm card; then how it works, palms to adopt, the latest keeper updates and the July harvest sign-up. The map uses Leaflet with Esri satellite imagery or OpenStreetMap.
 - Palm page `/{en|ar}/palms/{slug}`: story, keeper, updates, and the adoption request form (plan, name, phone or email, optional gift name, payment by the family's link or in cash).
 - Request page `/{en|ar}/adoptions/{token}`: payment steps while pending, then a printable certificate once the family confirms. The token is random; the page shows a first name only.
 
@@ -77,14 +77,15 @@ Every palm on the map comes from a scan of satellite imagery, not from manual en
 - Tuning: the detector reads `DETECT_CROWN_M`, `DETECT_MIN_SPACING_M`, `DETECT_MIN_SCORE`, `DETECT_GREEN_WEIGHT`, `DETECT_MIN_GREEN` and `DETECT_MIN_CONTRAST` from `.env` (see `config/palm.php`). A peak must stand above the ring around it, so a dot does not land in the gap between two touching crowns. The defaults (crown 5.5 m, min score 30) were tuned on the real Esri z18 tiles of the 7 Liwa farms; dense farms with merged canopies still miss some palms, and dark walls next to greenhouses can give a few false rings.
 - Farm plots: `php artisan plots:detect {--bbox=south,west,north,east} {--zoom=}` finds every farm plot in an area (default: a strip around Mezaira'a, `PLOTS_BBOX`). It finds blocks of farmland at zoom 16, splits them along the sand tracks at zoom 17, and saves each plot as a farm with a number (`farms.plot_number`), numbered north to south, then west to east. A rerun keeps every number and only adds new plots; plots over a sample or drawn farm are left out. A preview is saved in `storage/app/scans/plots.png`. `farms.municipal_number` is kept for the municipality's own numbers later.
 - Then `php artisan palms:scan --all` scans every plot not scanned yet, in batches (`--fresh` scans them all again, `--limit=` stops early). It can be stopped and run again.
-- A plot with no owner shows on the map with its number and outline, labelled "No owner yet". Its palms cannot be adopted until its owner registers and the super admin approves.
+- A plot with no owner is not on the public map, and its palms cannot be adopted. Its outline and number show only on the owner's claim screen in the dashboard.
 - Bulk use: Esri World Imagery is fine for this pilot, but its terms do not allow deriving a data set from it at scale. For all of Liwa, use licensed imagery (or the municipality's own plot map) before launch.
 - A palm can only have one live adoption: a partial unique index on `adoptions.palm_id` enforces it in the database.
 
 ## Accounts and registration
 
 - Adopters sign up at `/{locale}/register` and must be signed in to adopt.
-- Farm owners send a request there: they type their plot number or tap their plot on the map (or, if it is not there, tap the corners of their farm). The super admin approves it from the dashboard, which creates the owner account and gives them the plot (or creates the farm they drew); then the scan finds its palms.
+- Farm owners create an account there, then claim their plot in the dashboard (`/{locale}/dashboard/claim`): they type its number or tap it on the map and upload proof of ownership (PDF or image, kept on the private disk, opened only by the super admin and the owner). A plot has at most one claim waiting. The super admin opens the proof and the plot on the map at `/{locale}/dashboard/requests`, then approves (the plot becomes the owner's farm, its palms go on the main map and open for adoption, and the scan runs) or rejects with a reason the owner sees.
+- Each part of the dashboard is its own screen at `/{locale}/dashboard/{section}`: super admin (overview, farms, map, adoptions, people, plot requests), farm owner (overview, my farm, payment requests, messages, my plot request) and adopter (my palms, map, messages).
 - Farm owners and adopters chat on `/{locale}/dashboard/messages`.
 
 ## Test
@@ -93,7 +94,7 @@ Every palm on the map comes from a scan of satellite imagery, not from manual en
 php artisan test
 ```
 
-The feature tests cover both languages, the adoption request, the double-booking guard, validation, the certificate, cancelling, harvest sign-ups, admin roles, confirming payment from the admin table, keeper updates, the map, sign-in for each role, status changes and who may make them, who may read a chat, plot detection on a drawn image, stable plot numbers, the palms-by-area endpoint and claiming a plot.
+The feature tests cover both languages, the adoption request, the double-booking guard, validation, the certificate, cancelling, harvest sign-ups, admin roles, confirming payment from the admin table, keeper updates, the map, sign-in for each role, status changes and who may make them, who may read a chat, plot detection on a drawn image, stable plot numbers, the palms-by-area endpoint, claiming a plot with proof, rejecting with a reason, who may open the proof, and the dashboard screens for each role.
 
 ## Where things are
 

@@ -1,8 +1,6 @@
 @php
     $unread = $inbox->sum('unread');
-    $nav = $user->role === \App\Enums\UserRole::Adopter
-        ? [['overview', __('site.dash.nav.palms'), null], [route('dashboard.messages'), __('site.dash.nav.messages'), $unread ?: null]]
-        : [['overview', __('site.dash.nav.overview'), null], ['palms', __('site.dash.nav.palms'), null], ['requests', __('site.dash.nav.requests'), null], [route('dashboard.messages'), __('site.dash.nav.messages'), $unread ?: null]];
+    $nav = \App\Support\DashNav::items($user, ['messages' => $unread ?: null]);
 @endphp
 <x-dash.shell :user="$user" :title="__('site.dash.chat.title')" :nav="$nav">
     <h1 class="text-2xl font-bold sm:text-3xl">{{ __('site.dash.chat.title') }}</h1>

@@ -42,11 +42,12 @@
         <nav class="sticky top-16 z-[900] border-b border-line bg-white lg:h-[calc(100vh-4rem)] lg:border-e lg:border-b-0" aria-label="{{ __('site.dash.dashboard') }}">
             <p class="hidden px-6 pt-6 text-xs font-bold uppercase tracking-wide text-muted lg:block">{{ $user->role->getLabel() }}</p>
             <ul class="flex gap-1 overflow-x-auto p-2 lg:flex-col lg:p-4">
+                @php($active = request()->routeIs('dashboard') ? (request()->route('section') ?? ($nav[0][0] ?? null)) : null)
                 @foreach ($nav as [$id, $label, $count])
                     @php($isUrl = str_starts_with($id, 'http') || str_starts_with($id, '/'))
-                    @php($current = $isUrl ? url()->current() === strtok($id, '?') : $loop->first && ! request()->routeIs('dashboard.messages'))
+                    @php($current = $isUrl ? url()->current() === strtok($id, '?') : $active === $id)
                     <li class="shrink-0">
-                        <a href="{{ $isUrl ? $id : route('dashboard').'#'.$id }}" @unless ($isUrl) data-nav-link @endunless
+                        <a href="{{ $isUrl ? $id : route('dashboard', ['section' => $id]) }}"
                            class="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-cream hover:text-ink aria-[current=true]:bg-ink aria-[current=true]:text-white"
                            @if ($current) aria-current="true" @endif>
                             <span>{{ $label }}</span>

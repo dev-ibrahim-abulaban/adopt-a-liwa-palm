@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Dashboard\ChatController;
+use App\Http\Controllers\Dashboard\ClaimController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dashboard\FarmController;
 use App\Http\Controllers\Dashboard\ScanController;
@@ -41,7 +42,9 @@ Route::prefix('{locale}')
             // Adopting needs an adopter account, so every palm has one known family.
             Route::post('/palms/{palm}/adopt', [SiteController::class, 'adopt'])
                 ->middleware('throttle:10,1')->name('palms.adopt');
-            Route::get('/dashboard', DashboardController::class)->name('dashboard');
+            Route::get('/dashboard/{section?}', DashboardController::class)->where('section', DashboardController::SECTIONS)->name('dashboard');
+            Route::post('/dashboard/claim', [ClaimController::class, 'store'])->middleware('throttle:10,1')->name('dashboard.claim');
+            Route::get('/dashboard/farm-requests/{farmRequest}/proof', [ClaimController::class, 'proof'])->name('dashboard.requests.proof');
             Route::post('/dashboard/palms/{palm}/status', [FarmController::class, 'status'])->name('dashboard.palm-status');
             Route::post('/dashboard/adoptions/{adoption}/confirm', [FarmController::class, 'confirm'])->name('dashboard.confirm');
             Route::post('/dashboard/adoptions/{adoption}/cancel', [FarmController::class, 'cancel'])->name('dashboard.cancel');
