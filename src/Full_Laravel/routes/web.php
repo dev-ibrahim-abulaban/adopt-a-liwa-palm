@@ -4,7 +4,6 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Dashboard\ChatController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dashboard\FarmController;
-use App\Http\Controllers\Dashboard\ReviewController;
 use App\Http\Controllers\Dashboard\ScanController;
 use App\Http\Controllers\MapController;
 use App\Http\Controllers\QrSheetController;
@@ -49,9 +48,6 @@ Route::prefix('{locale}')
             Route::post('/dashboard/farm-requests/{farmRequest}/approve', [ScanController::class, 'approve'])->name('dashboard.requests.approve');
             Route::post('/dashboard/farm-requests/{farmRequest}/reject', [ScanController::class, 'reject'])->name('dashboard.requests.reject');
             Route::post('/dashboard/farms/{farm}/scan', [ScanController::class, 'scan'])->middleware('throttle:6,1')->name('dashboard.scan');
-            Route::post('/dashboard/farms/{farm}/palms', [ReviewController::class, 'add'])->middleware('throttle:60,1')->name('dashboard.review.add');
-            Route::post('/dashboard/palms/{palm}/hide', [ReviewController::class, 'hide'])->middleware('throttle:60,1')->name('dashboard.review.hide');
-            Route::post('/dashboard/farms/{farm}/review', [ReviewController::class, 'confirm'])->name('dashboard.review.confirm');
             Route::get('/dashboard/farms/{farm}/scan.png', [ScanController::class, 'preview'])->name('dashboard.scan.preview');
             Route::get('/dashboard/messages', [ChatController::class, 'page'])->name('dashboard.messages');
             Route::get('/dashboard/chat/{farm}/{adopter}', [ChatController::class, 'index'])->name('dashboard.chat');

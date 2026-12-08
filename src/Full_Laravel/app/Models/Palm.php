@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Enums\PalmStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Concerns\HasTranslations;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,7 +17,7 @@ class Palm extends Model
 
     protected $fillable = [
         'farm_id', 'slug', 'code', 'number', 'variety_en', 'variety_ar', 'story_en', 'story_ar',
-        'age_years', 'photo_path', 'keeper_name', 'lat', 'lng', 'crown_m', 'detected_at', 'status', 'source', 'hidden_at',
+        'age_years', 'photo_path', 'keeper_name', 'lat', 'lng', 'crown_m', 'detected_at', 'status',
     ];
 
     protected $attributes = [
@@ -27,13 +26,7 @@ class Palm extends Model
 
     protected function casts(): array
     {
-        return ['status' => PalmStatus::class, 'lat' => 'float', 'lng' => 'float', 'crown_m' => 'float', 'detected_at' => 'datetime', 'hidden_at' => 'datetime'];
-    }
-
-    /** A dot the owner marked as not a palm is kept (so a rescan does not bring it back) but never shown. */
-    protected static function booted(): void
-    {
-        static::addGlobalScope('shown', fn (Builder $query) => $query->whereNull('palms.hidden_at'));
+        return ['status' => PalmStatus::class, 'lat' => 'float', 'lng' => 'float', 'crown_m' => 'float', 'detected_at' => 'datetime'];
     }
 
     public function getRouteKeyName(): string

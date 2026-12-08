@@ -79,11 +79,9 @@ class ScanFarm
      */
     private function reconcile(Farm $farm, array $found): array
     {
-        // Hidden dots too: a spot the owner said is not a palm stays hidden when it is found again.
-        $existing = $farm->palms()->withoutGlobalScope('shown')->withCount('adoptions')->get();
+        $existing = $farm->palms()->withCount('adoptions')->get();
         $matched = [];
         $kept = 0;
-        $hidden = 0;
         $toAdd = [];
 
         foreach ($found as $crown) {
@@ -100,10 +98,7 @@ class ScanFarm
                 }
             }
 
-            if ($best?->hidden_at) {
-                $matched[$best->id] = true;
-                $hidden++;
-            } elseif ($best) {
+            if ($best) {
                 $matched[$best->id] = true;
                 $best->update(['lat' => round($crown['lat'], 7), 'lng' => round($crown['lng'], 7), 'crown_m' => $crown['crown_m'], 'detected_at' => now()]);
                 $kept++;
@@ -114,8 +109,7 @@ class ScanFarm
 
         $removed = 0;
         foreach ($existing as $palm) {
-            // Palms the owner added by hand, adopted palms and hidden dots are never removed.
-            if (! isset($matched[$palm->id]) && $palm->adoptions_count === 0 && $palm->source !== 'owner' && $palm->hidden_at === null) {
+            if (! isset($matched[$palm->id]) && $palm->adoptions_count === 0) {
                 $palm->delete();
                 $removed++;
             }
@@ -123,7 +117,7 @@ class ScanFarm
 
         // New palms, numbered west to east, north to south, after the highest number used.
         usort($toAdd, fn ($a, $b) => [round(-$a['lat'], 4), $a['lng']] <=> [round(-$b['lat'], 4), $b['lng']]);
-        $number = (int) Palm::withoutGlobalScope('shown')->where('farm_id', $farm->id)->max('number');
+        $number = (int) Palm::where('farm_id', $farm->id)->max('number');
         foreach ($toAdd as $crown) {
             $number++;
             $code = sprintf('LW-%03d-%04d', $farm->id, $number);
@@ -141,7 +135,7 @@ class ScanFarm
             ]);
         }
 
-        return ['found' => count($found) - $hidden, 'added' => count($toAdd), 'kept' => $kept, 'removed' => $removed];
+        return ['found' => count($found), 'added' => count($toAdd), 'kept' => $kept, 'removed' => $removed];
     }
 
     /** The satellite image with the boundary and a ring on every palm found, for checking. */

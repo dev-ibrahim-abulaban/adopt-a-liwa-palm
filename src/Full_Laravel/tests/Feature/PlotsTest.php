@@ -4,8 +4,6 @@ namespace Tests\Feature;
 
 use App\Actions\ApproveFarmRequest;
 use App\Actions\DetectPlots;
-use App\Actions\ReviewPalms;
-use App\Actions\ScanFarm;
 use App\Enums\UserRole;
 use App\Models\Farm;
 use App\Models\FarmRequest;
@@ -118,33 +116,6 @@ class PlotsTest extends TestCase
         $this->assertEqualsWithDelta(22.9505, Farm::firstWhere('plot_number', 2)->lat, 0.001);
     }
 
-    public function test_a_rescan_keeps_the_owners_corrections(): void
-    {
-        [$south, $west, $north, $east] = self::FARMS[2];
-        $farm = Farm::create([
-            'slug' => 'drawn', 'name_en' => 'Drawn', 'name_ar' => 'Drawn', 'location' => 'Liwa', 'is_sample' => false,
-            'lat' => ($south + $north) / 2, 'lng' => ($west + $east) / 2,
-            'boundary' => [[$south, $west], [$south, $east], [$north, $east], [$north, $west]],
-        ]);
-        $first = ScanFarm::make()($farm);
-        $this->assertGreaterThan(100, $first['found']);
-
-        $review = new ReviewPalms;
-        $wrong = $farm->palms()->orderBy('number')->first();
-        $review->hide($wrong);
-        $a = $farm->palms()->orderBy('number')->skip(10)->first();
-        $b = $farm->palms()->get()->sortBy(fn ($p) => WebMercator::distance($a->lat, $a->lng, $p->lat, $p->lng))->values()->get(1);
-        $mine = $review->add($farm, ($a->lat + $b->lat) / 2, ($a->lng + $b->lng) / 2);
-
-        $again = ScanFarm::make()($farm);
-        $this->assertSame(0, $again['added']);
-        $this->assertSame(0, $again['removed']);
-        $this->assertSame($first['found'] - 1, $again['found']);
-        $this->assertNull(Palm::find($wrong->id));
-        $this->assertNotNull(Palm::find($mine->id));
-        $this->assertSame($first['found'], $farm->palms()->count());
-    }
-
     public function test_the_map_loads_palms_by_view_and_by_search(): void
     {
         $palm = Palm::whereNotNull('lat')->orderBy('id')->first();
@@ -205,32 +176,11 @@ class PlotsTest extends TestCase
         $this->assertNotNull($plot->claimed_at);
         $this->assertSame('Al Nakheel', $plot->name_en);
         $this->assertSame('plot@example.test', $plot->owner->email);
+        $this->assertTrue($plot->acceptsAdoptions());
         $this->assertSame(1, $plot->palms()->count());
 
-        // The owner checks the dots first: until then the palms stay closed.
-        $this->assertTrue($plot->awaitsPalmReview());
-        $this->assertFalse($plot->acceptsAdoptions());
-        $plan = $plot->plans()->first();
-        $this->get("/en/palms/{$palm->slug}")->assertSee('The owner is checking the palms');
-        $owner = $plot->owner;
-
-        // A wrong dot is hidden, a missed palm is added (inside the farm, not on top of another palm).
-        $added = $this->actingAs($owner)->postJson("/en/dashboard/farms/{$plot->id}/palms", ['lat' => 22.9002, 'lng' => 53.5002])
-            ->assertCreated()->json('palm');
-        $this->assertSame('owner', Palm::find($added['id'])->source);
-        $this->postJson("/en/dashboard/farms/{$plot->id}/palms", ['lat' => 22.90021, 'lng' => 53.50021])->assertUnprocessable();
-        $this->postJson("/en/dashboard/farms/{$plot->id}/palms", ['lat' => 22.95, 'lng' => 53.5])->assertUnprocessable();
-        $this->postJson("/en/dashboard/palms/{$added['slug']}/hide")->assertOk();
-        $this->assertNull(Palm::find($added['id']));
-        $this->assertNotNull(Palm::withoutGlobalScope('shown')->find($added['id'])->hidden_at);
-        // Nobody else may change the dots.
-        $this->actingAs($adopter)->postJson("/en/dashboard/palms/{$palm->slug}/hide")->assertForbidden();
-        $this->assertNotNull(Palm::find($palm->id));
-
-        $this->actingAs($owner)->post("/en/dashboard/farms/{$plot->id}/review")->assertRedirect();
-        $this->assertTrue($plot->refresh()->acceptsAdoptions());
-
         // Now the palm can be adopted.
+        $plan = $plot->plans()->first();
         $this->actingAs($adopter)->post("/en/palms/{$palm->slug}/adopt", ['plan_id' => $plan->id, 'payment_method' => 'cash'])
             ->assertSessionHasNoErrors();
         $this->assertSame(1, $palm->adoptions()->count());

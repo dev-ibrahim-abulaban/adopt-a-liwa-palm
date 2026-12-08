@@ -129,25 +129,7 @@
         </div>
     </div>
 
-    {{-- The owner checks the satellite dots: tap a dot to remove it, tap a palm to add it, then confirm. --}}
-    <x-dash.card id="on-map" :title="__('site.dash.review.title')" class="mt-6">
-        <div class="px-4 pb-4">
-            <p class="text-sm text-muted">{{ $farm->awaitsPalmReview() ? __('site.dash.review.lead') : __('site.dash.review.lead_done') }}</p>
-            <div class="mt-3 h-[28rem] overflow-hidden rounded-xl" data-map='@json($map)' data-mode="review"></div>
-            <p class="mt-2 min-h-5 text-sm font-semibold text-adopted" data-review-status aria-live="polite"></p>
-            <div class="mt-2 flex flex-wrap items-center gap-3">
-                @if (! $farm->awaitsPalmReview())
-                    @if ($farm->palms_reviewed_at)
-                        <span class="text-sm text-muted">{{ __('site.dash.review.done', ['date' => $farm->palms_reviewed_at->diffForHumans()]) }}</span>
-                    @endif
-                @else
-                    <form method="POST" action="{{ route('dashboard.review.confirm', $farm) }}">
-                        @csrf
-                        <button class="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white hover:bg-black">{{ __('site.dash.review.confirm') }}</button>
-                    </form>
-                    <span class="text-sm text-muted">{{ __('site.dash.review.pending') }}</span>
-                @endif
-            </div>
-        </div>
+    <x-dash.card id="on-map" :title="__('site.dash.nav.on_map')" class="mt-6">
+        <div class="px-4 pb-4"><div class="h-80 overflow-hidden rounded-xl" data-map='@json($map)' data-mode="mini"></div></div>
     </x-dash.card>
 </x-dash.shell>
