@@ -41,7 +41,8 @@ class AdoptionFlowTest extends TestCase
     {
         $this->get('/')->assertRedirect('/en');
         $this->get('/en')->assertOk()->assertSee('Adopt a Liwa Palm')->assertSee('Khalas');
-        $this->get('/ar')->assertOk()->assertSee('dir="rtl"', false)->assertSee('خلاص');
+        $this->get('/ar')->assertOk()->assertSee('dir="rtl"', false);
+        $this->get('/ar/about')->assertOk()->assertSee('خلاص');
         $this->get('/en/palms/khalas-1')->assertOk()->assertSee('Send adoption request');
         $this->get('/ar/palms/khalas-1')->assertOk()->assertSee('أرسل طلب التبنّي');
         $this->get('/fr')->assertNotFound();

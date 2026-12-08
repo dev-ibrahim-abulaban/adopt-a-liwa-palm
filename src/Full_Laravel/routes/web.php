@@ -18,6 +18,7 @@ Route::prefix('{locale}')
     ->middleware(SetLocale::class)
     ->group(function () {
         Route::get('/', [SiteController::class, 'home'])->name('home');
+        Route::get('/about', [SiteController::class, 'about'])->name('about');
         Route::get('/palms/{palm}', [SiteController::class, 'palm'])->name('palms.show');
         Route::post('/palms/{palm}/adopt', [SiteController::class, 'adopt'])
             ->middleware('throttle:10,1')->name('palms.adopt');

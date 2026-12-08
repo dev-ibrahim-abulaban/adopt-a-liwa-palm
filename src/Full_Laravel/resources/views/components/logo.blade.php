@@ -2,5 +2,5 @@
     <span class="grid size-9 place-items-center rounded-xl bg-adopted text-white">
         <x-palm-icon class="size-5" />
     </span>
-    <span class="text-[15px] leading-tight sm:text-base">{{ __('site.meta.title') }}</span>
+    <span class="hidden whitespace-nowrap text-base sm:inline">{{ __('site.meta.title') }}</span>
 </a>

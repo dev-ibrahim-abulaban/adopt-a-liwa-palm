@@ -46,6 +46,10 @@ class DashboardTest extends TestCase
         $response = $this->get('/en')->assertOk()->assertSee('id="liwa-map"', false)->assertSee('Dashboard');
         $this->assertSame(Palm::count(), substr_count($response->getContent(), '"lat":') - Farm::count());
         $this->get('/ar')->assertOk()->assertSee('لوحة التحكم')->assertSee('وقت الحصاد');
+        // The home page is only the map; the rest lives behind the "How it works" button.
+        $this->get('/en')->assertSee('/en/about')->assertDontSee('Come back for the July harvest');
+        $this->get('/en/about')->assertOk()->assertSee('How it works')->assertSee('Come back for the July harvest');
+        $this->get('/ar/about')->assertOk()->assertSee('كيف يعمل');
     }
 
     public function test_guests_are_sent_to_sign_in_and_each_role_gets_its_dashboard(): void

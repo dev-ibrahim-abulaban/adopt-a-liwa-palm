@@ -62,7 +62,7 @@ export function initMap(el) {
         attributionControl: true,
     });
     L.control.zoom({ position: rtl ? 'bottomleft' : 'bottomright' }).addTo(map);
-    L.control.layers({ Satellite: layers.satellite, Map: layers.streets }, null, { position: rtl ? 'topleft' : 'topright' }).addTo(map);
+    L.control.layers({ Satellite: layers.satellite, Map: layers.streets }, null, { position: rtl ? 'bottomleft' : 'bottomright' }).addTo(map);
 
     const farmsById = Object.fromEntries(farms.map((f) => [f.id, f]));
     const palmLayer = L.layerGroup();

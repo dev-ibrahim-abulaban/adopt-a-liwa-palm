@@ -21,16 +21,22 @@ class SiteController extends Controller
 {
     public function home(): View
     {
-        $farm = Farm::query()->oldest('id')->first();
         $palms = Palm::with('farm')->get();
         $farms = Farm::orderBy('id')->get();
 
         return view('site.home', [
-            'farm' => $farm,
             'farms' => $farms,
-            'palms' => $palms->where('status', PalmStatus::Available)->take(6),
             'map' => MapData::forPalms($palms, $farms),
             'counts' => $palms->countBy(fn (Palm $p) => $p->status->value),
+        ]);
+    }
+
+    /** How it works, palms to adopt, keeper updates and the July harvest sign-up. */
+    public function about(): View
+    {
+        return view('site.about', [
+            'farm' => Farm::query()->oldest('id')->first(),
+            'palms' => Palm::with('farm')->where('status', PalmStatus::Available)->orderBy('farm_id')->orderBy('number')->limit(6)->get(),
             'updates' => PalmUpdate::with('palm')->latest()->limit(3)->get(),
         ]);
     }

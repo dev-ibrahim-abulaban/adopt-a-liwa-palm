@@ -21,8 +21,8 @@
         <div class="flex h-full items-center justify-between gap-4 px-4 sm:px-6">
             <x-logo />
             <nav class="flex items-center gap-2 sm:gap-3">
-                <a href="{{ route('home') }}#how" class="hidden rounded-full px-3 py-1.5 text-sm font-medium text-muted hover:bg-cream hover:text-ink md:inline">{{ __('site.map.more') }}</a>
-                <a href="{{ route('home') }}#harvest" class="hidden rounded-full px-3 py-1.5 text-sm font-medium text-muted hover:bg-cream hover:text-ink md:inline">{{ __('site.nav.harvest') }}</a>
+                <a href="{{ route('about') }}" @if (request()->routeIs('about')) aria-current="page" @endif class="whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium text-muted hover:bg-cream hover:text-ink aria-[current=page]:bg-cream aria-[current=page]:text-ink">{{ __('site.map.more') }}</a>
+                <a href="{{ route('about') }}#harvest" class="hidden rounded-full px-3 py-1.5 text-sm font-medium text-muted hover:bg-cream hover:text-ink md:inline">{{ __('site.nav.harvest') }}</a>
                 <x-lang-switch />
                 <x-dashboard-button />
             </nav>

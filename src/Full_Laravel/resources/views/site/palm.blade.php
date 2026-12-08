@@ -1,6 +1,6 @@
 <x-layout :title="$palm->label()">
     <div class="mx-auto max-w-6xl px-4 py-10">
-        <a href="{{ route('home') }}#palms" class="text-sm text-amber-800 hover:underline">{{ __('site.palm.back') }}</a>
+        <a href="{{ route('home') }}" class="text-sm text-amber-800 hover:underline">{{ __('site.palm.back') }}</a>
 
         <div class="mt-6 grid gap-10 lg:grid-cols-2">
             <div>
