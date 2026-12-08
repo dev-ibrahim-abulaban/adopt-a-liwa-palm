@@ -58,10 +58,23 @@
                 </div>
 
                 <div>
-                    <p class="text-sm font-semibold">{{ __('site.register.draw_title') }}</p>
+                    @if ($plots->isNotEmpty())
+                        <p class="text-sm font-semibold">{{ __('site.plots.pick_title') }}</p>
+                        <p class="mt-1 text-sm text-muted">{{ __('site.plots.pick_hint') }}</p>
+                        <div class="mt-3 flex flex-wrap items-end gap-3">
+                            <div class="w-40">
+                                <x-field name="plot_number" type="number" min="1" inputmode="numeric" :label="__('site.plots.number')" :value="$plot" data-plot-input />
+                            </div>
+                            <p class="pb-2 text-sm font-semibold text-adopted" data-plot-status data-template="{{ __('site.plots.picked') }}" aria-live="polite"></p>
+                        </div>
+                        <p class="mt-5 text-sm font-semibold">{{ __('site.register.draw_title') }}</p>
+                    @else
+                        <p class="text-sm font-semibold">{{ __('site.register.draw_title') }}</p>
+                    @endif
                     <p class="mt-1 text-sm text-muted">{{ __('site.register.draw_help') }}</p>
                     <div class="relative mt-3">
-                        <div class="h-[420px] overflow-hidden rounded-2xl ring-1 ring-line" data-draw data-draw-input="#boundary" data-imagery='@json($imagery)'></div>
+                        <div class="h-[420px] overflow-hidden rounded-2xl ring-1 ring-line" data-draw data-draw-input="#boundary" data-plot-input-for="#plot_number"
+                             data-imagery='@json($imagery)' data-plots='@json($plots)'></div>
                         <div class="mt-3 flex flex-wrap items-center gap-2">
                             <button type="button" data-draw-undo class="rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:bg-cream">{{ __('site.register.undo') }}</button>
                             <button type="button" data-draw-clear class="rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:bg-cream">{{ __('site.register.clear') }}</button>

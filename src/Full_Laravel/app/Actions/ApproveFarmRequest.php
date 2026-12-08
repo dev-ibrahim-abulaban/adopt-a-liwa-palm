@@ -12,7 +12,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The super admin approves a farm owner's request: the owner gets an
- * account, the farm is created with the boundary they drew, and a starting
+ * account, the plot they picked becomes theirs (or a farm is created with
+ * the boundary they drew), and a starting
  * plan the owner can change. The satellite scan runs right after.
  */
 class ApproveFarmRequest
@@ -32,7 +33,22 @@ class ApproveFarmRequest
             $owner->forceFill(['password' => $request->getRawOriginal('password')])->save();
 
             [$lat, $lng] = $request->centre();
-            $farm = Farm::create([
+            $plot = $request->plot_id ? Farm::lockForUpdate()->find($request->plot_id) : null;
+            if ($request->plot_id && (! $plot || $plot->owner_id !== null)) {
+                throw ValidationException::withMessages(['request' => __('site.plots.claimed')]);
+            }
+            if ($plot) {
+                // The owner claims the plot found by satellite: it keeps its number and palms.
+                $plot->update([
+                    'owner_id' => $owner->id,
+                    'claimed_at' => now(),
+                    'name_en' => $request->farm_name,
+                    'name_ar' => $request->farm_name,
+                    'location' => trim(($request->area ? $request->area.', ' : '').'Liwa, Al Dhafra, Abu Dhabi'),
+                    'is_sample' => false,
+                ]);
+            }
+            $farm = $plot ?? Farm::create([
                 'owner_id' => $owner->id,
                 'slug' => Str::slug($request->farm_name).'-'.Str::lower(Str::random(4)),
                 'name_en' => $request->farm_name,
