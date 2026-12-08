@@ -15,12 +15,12 @@ class Farm extends Model
     use HasFactory, HasTranslations;
 
     protected $fillable = [
-        'owner_id', 'claimed_at', 'slug', 'plot_number', 'municipal_number', 'name_en', 'name_ar', 'story_en', 'story_ar', 'location', 'lat', 'lng', 'boundary', 'scanned_at', 'scan_source', 'payment_link', 'is_sample',
+        'owner_id', 'claimed_at', 'palms_reviewed_at', 'slug', 'plot_number', 'municipal_number', 'name_en', 'name_ar', 'story_en', 'story_ar', 'location', 'lat', 'lng', 'boundary', 'scanned_at', 'scan_source', 'payment_link', 'is_sample',
     ];
 
     protected function casts(): array
     {
-        return ['is_sample' => 'boolean', 'lat' => 'float', 'lng' => 'float', 'boundary' => 'array', 'scanned_at' => 'datetime', 'claimed_at' => 'datetime', 'plot_number' => 'integer'];
+        return ['is_sample' => 'boolean', 'lat' => 'float', 'lng' => 'float', 'boundary' => 'array', 'scanned_at' => 'datetime', 'claimed_at' => 'datetime', 'palms_reviewed_at' => 'datetime', 'plot_number' => 'integer'];
     }
 
     /** A plot found on the satellite image that no owner has claimed yet. */
@@ -32,7 +32,13 @@ class Farm extends Model
     /** Palms can be adopted only on a farm with an owner (or a sample farm). */
     public function acceptsAdoptions(): bool
     {
-        return ! $this->isUnclaimedPlot();
+        return ! $this->isUnclaimedPlot() && ! $this->awaitsPalmReview();
+    }
+
+    /** A claimed plot whose owner has not yet checked the satellite dots. */
+    public function awaitsPalmReview(): bool
+    {
+        return $this->plot_number !== null && $this->owner_id !== null && $this->palms_reviewed_at === null;
     }
 
     /** Unclaimed plots read "Plot 12" until an owner names the farm. */

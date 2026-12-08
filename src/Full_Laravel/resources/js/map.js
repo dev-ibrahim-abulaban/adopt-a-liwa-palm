@@ -72,7 +72,7 @@ export function initMap(el) {
         layers: [layers.satellite],
         maxZoom: MAX_ZOOM,
         zoomControl: false,
-        scrollWheelZoom: mode === 'home',
+        scrollWheelZoom: mode !== 'mini',
         attributionControl: true,
     });
     L.control.zoom({ position: rtl ? 'bottomleft' : 'bottomright' }).addTo(map);
@@ -88,7 +88,7 @@ export function initMap(el) {
     const markersById = new Map();
 
     // Pins for farms with an owner; plots found by satellite show as outlines with their number.
-    farms.filter((f) => !f.plot || f.open).forEach((farm) => {
+    farms.filter((f) => !f.plot || f.owned).forEach((farm) => {
         L.marker([farm.lat, farm.lng], { icon: farmPin(farm, statuses, t), title: farm.name, keyboard: true })
             .on('click', () => map.flyTo([farm.lat, farm.lng], 17, { duration: 0.8 }))
             .bindTooltip(`${escapeHtml(farm.name)} · ${total(farm)} ${escapeHtml(t.palms)}`, { direction: 'top', offset: [0, -18] })
@@ -97,7 +97,7 @@ export function initMap(el) {
 
     // Each farm's boundary, as drawn by its owner or found on the satellite image.
     farms.filter((f) => Array.isArray(f.b) && f.b.length > 2).forEach((farm) => {
-        const unclaimed = farm.plot && !farm.open;
+        const unclaimed = farm.plot && !farm.owned;
         const shape = L.polygon(farm.b, unclaimed
             ? { color: '#ffffff', weight: 1.5, opacity: 0.85, fillColor: '#ffffff', fillOpacity: 0.04, interactive: mode === 'home' }
             : { color: '#ffffff', weight: 2, dashArray: '6 6', fill: false, interactive: false });
@@ -152,6 +152,11 @@ export function initMap(el) {
         marker.bindTooltip(palm.mine ? `★ ${escapeHtml(label)} · ${escapeHtml(t.mine)}` : escapeHtml(label), { direction: 'top', offset: [0, -6] });
         if (mode === 'home') {
             marker.on('click', () => openCard(palm));
+        } else if (mode === 'review') {
+            marker.on('click', (e) => {
+                L.DomEvent.stop(e);
+                reviewHide(palm);
+            });
         } else {
             marker.bindPopup(`<strong>${escapeHtml(label)}</strong><br>${escapeHtml(farmsById[palm.f]?.name ?? '')}<br>
                 <span style="color:${color};font-weight:600">${escapeHtml(statuses[palm.s].label)}</span><br>
@@ -231,6 +236,55 @@ export function initMap(el) {
     }
     sync();
 
+    // Owner review: tap a dot that is not a palm to hide it, tap a palm without a dot to add one.
+    function removeEntry(entry) {
+        palmLayer.removeLayer(entry.marker);
+        if (entry.ring) palmLayer.removeLayer(entry.ring);
+        markers.splice(markers.indexOf(entry), 1);
+        markersById.delete(entry.palm.id);
+    }
+    const reviewStatus = el.parentElement.querySelector('[data-review-status]');
+    const say = (text, bad = false) => {
+        if (reviewStatus) {
+            reviewStatus.textContent = text;
+            reviewStatus.classList.toggle('text-red-700', bad);
+        }
+    };
+    const post = async (url, body) => {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content },
+            body: JSON.stringify(body || {}),
+        });
+        const json = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(json.errors ? Object.values(json.errors)[0][0] : json.message || response.statusText);
+        }
+        return json;
+    };
+    async function reviewHide(palm) {
+        if (!window.confirm(`${palm.c} · ${t.removeAsk}`)) return;
+        try {
+            const json = await post(data.review.hide.replace('__PALM__', palm.slug));
+            removeEntry(markersById.get(palm.id));
+            say(json.message);
+        } catch (error) {
+            say(error.message, true);
+        }
+    }
+    if (mode === 'review') {
+        map.on('click', async (e) => {
+            try {
+                const json = await post(data.review.add, { lat: e.latlng.lat, lng: e.latlng.lng });
+                addPalm(json.palm);
+                say(json.message);
+            } catch (error) {
+                say(error.message, true);
+            }
+        });
+        el.style.cursor = 'crosshair';
+    }
+
     // Home page: search, filters and the palm card.
     if (mode !== 'home') {
         return map;
@@ -254,11 +308,14 @@ export function initMap(el) {
         card.querySelector('[data-card-badge]').innerHTML = open
             ? `<span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style="background:${status.color}22;color:${status.color}">
                 <span class="size-2 rounded-full" style="background:${status.color}"></span>${escapeHtml(status.label)}</span>`
-            : `<span class="inline-flex rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600">${escapeHtml(t.unclaimed)}</span>`;
+            : farm?.owned
+                ? `<span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style="background:${status.color}22;color:${status.color}">
+                    <span class="size-2 rounded-full" style="background:${status.color}"></span>${escapeHtml(status.label)}</span>`
+                : `<span class="inline-flex rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600">${escapeHtml(t.unclaimed)}</span>`;
         const note = card.querySelector('[data-card-note]');
         if (note) {
             note.hidden = open;
-            note.textContent = open ? '' : t.unclaimedNote;
+            note.textContent = open ? '' : farm?.owned ? t.reviewNote : t.unclaimedNote;
         }
         card.querySelector('[data-card-link]').href = palm.url;
         const adopt = card.querySelector('[data-card-adopt]');

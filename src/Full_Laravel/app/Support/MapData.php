@@ -58,6 +58,7 @@ class MapData
             'id' => $p->id,
             'n' => $p->number,
             'c' => $p->code,
+            'slug' => $p->slug,
             'r' => $p->crown_m,
             'v' => $p->tr('variety'),
             's' => $p->status->value,
@@ -81,6 +82,7 @@ class MapData
             'sample' => $f->is_sample,
             'plot' => $f->plot_number,
             'open' => $f->acceptsAdoptions(),
+            'owned' => $f->owner_id !== null,
             'counts' => collect(PalmStatus::cases())->mapWithKeys(fn (PalmStatus $s) => [$s->value => $count($f, $s)]),
         ])->values();
     }
@@ -108,6 +110,8 @@ class MapData
                 'plot' => __('site.plots.plot'),
                 'unclaimed' => __('site.plots.unclaimed'),
                 'unclaimedNote' => __('site.plots.unclaimed_note'),
+                'reviewNote' => __('site.plots.review_pending'),
+                'removeAsk' => __('site.dash.review.remove_ask'),
                 'loading' => __('site.plots.loading'),
             ],
         ];

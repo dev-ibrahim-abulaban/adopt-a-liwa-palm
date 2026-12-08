@@ -87,7 +87,14 @@ class DashboardController extends Controller
             'paidAed' => (float) $farm->adoptions()->where('payment_status', PaymentStatus::Confirmed)->sum('amount_aed'),
             'paidCount' => $farm->adoptions()->where('payment_status', PaymentStatus::Confirmed)->count(),
             'inbox' => $inbox,
-            'map' => MapData::forPalms($palms->each->setRelation('farm', $farm), collect([$farm])),
+            'map' => [
+                ...MapData::forPalms($palms->each->setRelation('farm', $farm), collect([$farm])),
+                'focusBoundary' => true,
+                'review' => [
+                    'add' => route('dashboard.review.add', $farm),
+                    'hide' => route('dashboard.review.hide', '__PALM__'),
+                ],
+            ],
         ]);
     }
 

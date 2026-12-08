@@ -50,7 +50,9 @@
                         <p class="mt-3 rounded-lg bg-red-50 px-4 py-3 text-red-800 ring-1 ring-red-200" role="alert">{{ $message }}</p>
                     @enderror
 
-                    @if (! $farm->acceptsAdoptions())
+                    @if ($farm->awaitsPalmReview())
+                        <p class="mt-3 text-stone-700">{{ __('site.plots.review_pending') }}</p>
+                    @elseif (! $farm->acceptsAdoptions())
                         <p class="mt-3 text-stone-700">{{ __('site.plots.unclaimed_note') }}</p>
                         @guest
                             <a href="{{ route('register', ['as' => 'owner', 'plot' => $farm->plot_number]) }}" class="mt-4 inline-block rounded-full border border-line px-5 py-2.5 text-sm font-semibold hover:bg-cream">{{ __('site.plots.owner_cta') }}</a>

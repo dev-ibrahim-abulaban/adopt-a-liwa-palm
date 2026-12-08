@@ -22,7 +22,7 @@ class RequestAdoption
     public function __invoke(Palm $palm, array $data): Adoption
     {
         if (! $palm->farm->acceptsAdoptions()) {
-            throw ValidationException::withMessages(['palm' => __('site.plots.no_owner')]);
+            throw ValidationException::withMessages(['palm' => __($palm->farm->awaitsPalmReview() ? 'site.plots.review_pending' : 'site.plots.no_owner')]);
         }
 
         return DB::transaction(function () use ($palm, $data) {
