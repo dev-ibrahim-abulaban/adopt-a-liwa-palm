@@ -21,6 +21,10 @@ class RequestAdoption
     /** @param array{plan_id:int, visitor_name:string, visitor_email:?string, visitor_phone:?string, gift_for:?string, payment_method:string} $data */
     public function __invoke(Palm $palm, array $data): Adoption
     {
+        if (! $palm->farm->acceptsAdoptions()) {
+            throw ValidationException::withMessages(['palm' => __('site.plots.no_owner')]);
+        }
+
         return DB::transaction(function () use ($palm, $data) {
             $plan = Plan::active()->where('farm_id', $palm->farm_id)->find($data['plan_id']);
             if (! $plan) {

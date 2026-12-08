@@ -13,6 +13,9 @@
                     @if ($farm->is_sample)
                         <x-sample-badge />
                     @endif
+                    @if ($farm->isUnclaimedPlot())
+                        <span class="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600 ring-1 ring-stone-200">{{ __('site.plots.unclaimed') }}</span>
+                    @endif
                 </div>
                 @if ($palm->code)
                     <p class="mt-1 font-mono text-sm text-muted" dir="ltr">{{ $palm->code }}</p>
@@ -47,7 +50,12 @@
                         <p class="mt-3 rounded-lg bg-red-50 px-4 py-3 text-red-800 ring-1 ring-red-200" role="alert">{{ $message }}</p>
                     @enderror
 
-                    @if (! $palm->isAvailable())
+                    @if (! $farm->acceptsAdoptions())
+                        <p class="mt-3 text-stone-700">{{ __('site.plots.unclaimed_note') }}</p>
+                        @guest
+                            <a href="{{ route('register', ['as' => 'owner', 'plot' => $farm->plot_number]) }}" class="mt-4 inline-block rounded-full border border-line px-5 py-2.5 text-sm font-semibold hover:bg-cream">{{ __('site.plots.owner_cta') }}</a>
+                        @endguest
+                    @elseif (! $palm->isAvailable())
                         <p class="mt-3 text-stone-700">{{ __('site.palm.taken') }}</p>
                     @elseif (! auth()->check())
                         <p class="mt-2 text-muted">{{ __('site.adopt.account_needed') }}</p>

@@ -34,7 +34,8 @@ class DemoSeeder extends Seeder
         $adopter = $this->user('adopter@example.test', 'Adopter (demo)', UserRole::Adopter);
         $keeper = $this->user('keeper@example.test', 'Palm keeper (demo)', UserRole::Keeper);
 
-        $farms = Farm::orderBy('id')->get();
+        // Only the sample farms get demo owners and adoptions; detected plots stay unclaimed.
+        $farms = Farm::where('is_sample', true)->whereNull('plot_number')->orderBy('id')->get();
         $farms->first()->update(['owner_id' => $owner->id]);
         $farms->skip(1)->values()->each(function (Farm $farm, int $i) {
             $n = $i + 2;
@@ -62,7 +63,7 @@ class DemoSeeder extends Seeder
 
         // Sample visitors without accounts, so every farm shows each status.
         $visitor = 0;
-        Palm::with('farm')->where('status', PalmStatus::Available)->orderBy('id')->get()
+        Palm::with('farm')->where('status', PalmStatus::Available)->whereIn('farm_id', $farms->pluck('id'))->orderBy('id')->get()
             ->each(function (Palm $palm) use (&$visitor) {
                 // The first palms on the first farm stay free for the adoption demo.
                 if ($palm->farm->slug === 'sample-farm' && $palm->number <= 6) {
