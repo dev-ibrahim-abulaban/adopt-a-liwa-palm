@@ -4,13 +4,26 @@ The same app as `src/web`, built with Laravel 13 and a Filament 5 admin panel. A
 
 ## What it does
 
-**Public site** at `/en` (default) and `/ar` (right to left). Visitors never make an account.
+**Public site** at `/en` (default) and `/ar` (right to left). Visitors can adopt without an account.
 
-- Home: the farm, how it works, the palm grid, the latest keeper updates, July harvest sign-up.
+- Home: a full-screen map of Liwa with every palm coloured by status (available, reserved, adopted, harvest time), search, status filters and a palm card; then how it works, palms to adopt, the latest keeper updates and the July harvest sign-up. The map uses Leaflet with Esri satellite imagery or OpenStreetMap.
 - Palm page `/{en|ar}/palms/{slug}`: story, keeper, updates, and the adoption request form (plan, name, phone or email, optional gift name, payment by the family's link or in cash).
 - Request page `/{en|ar}/adoptions/{token}`: payment steps while pending, then a printable certificate once the family confirms. The token is random; the page shows a first name only.
 
-**Admin panel** at `/admin`, for accounts with a role:
+**Dashboard** at `/{en|ar}/dashboard`, after signing in at `/{en|ar}/login`. One dashboard, three views:
+
+| Role | Sees |
+|---|---|
+| Super admin (`team`) | Every farm with its owner, palms, adoptions and money; the Liwa map; latest adoptions; every person |
+| Farm owner (`family`) | Their farm: palms table with a status menu (adopted ↔ harvest time, available ↔ harvest time), payment requests to confirm or cancel, chat with each adopter, the farm on the map |
+| Adopter (`adopter`) | Their palms with a season timeline (requested, paid, growing, harvest time, delivered), latest keeper update, certificate, the palms on the map, chat with each farm |
+
+- Reserved and adopted follow the adoption (request, payment, cancel), so the owner can't set them by hand (`Palm::allowedStatuses()`, `app/Actions/ChangePalmStatus.php`).
+- When the owner changes a palm's status, the adopter sees it in their chat.
+- The chat checks for new messages every 4 seconds. Only the farm's owner and an adopter with a palm on that farm can read it (`app/Actions/Conversation.php`).
+- An adopter who adopts while signed in sees the palm on their dashboard.
+
+**Admin panel** at `/admin`, for the farm side (adopters can't open it):
 
 | Role | Can use |
 |---|---|
@@ -36,12 +49,21 @@ composer install
 npm install && npm run build
 cp .env.example .env
 php artisan key:generate
-php artisan migrate --seed      # SQLite by default; sample farm, 6 palms, one plan
+php artisan migrate --seed      # SQLite by default; 7 sample farms with 24 palms each
 php artisan storage:link        # serves uploaded photos
 php artisan serve               # http://127.0.0.1:8000/en and /ar, admin at /admin
 ```
 
-Locally the seeder also makes demo accounts `team@example.test`, `family@example.test` and `keeper@example.test` (password `password`). Real accounts:
+Locally (`APP_ENV=local`) the seeder also makes sample adoptions and a conversation, and these demo accounts, all with the password `password`. The sign-in page has a button for each.
+
+| Account | Role |
+|---|---|
+| `admin@example.test` | Super admin |
+| `owner@example.test` | Farm owner of "Sample family farm, Liwa" |
+| `adopter@example.test` | Adopter with 3 palms on 2 farms |
+| `keeper@example.test` | Palm keeper (admin panel) |
+
+To start again from a clean demo: `php artisan migrate:fresh --seed`. Real accounts:
 
 ```bash
 php artisan app:create-user
@@ -53,15 +75,17 @@ php artisan app:create-user
 php artisan test
 ```
 
-The feature tests cover both languages, the adoption request, the double-booking guard, validation, the certificate, cancelling, harvest sign-ups, admin roles, confirming payment from the admin table and keeper updates.
+The feature tests cover both languages, the adoption request, the double-booking guard, validation, the certificate, cancelling, harvest sign-ups, admin roles, confirming payment from the admin table, keeper updates, the map, sign-in for each role, status changes and who may make them, and who may read a chat.
 
 ## Where things are
 
 - `app/Models`: Farm, Palm, Plan, Adoption, PalmUpdate, HarvestSignup. Text columns come in `_en` / `_ar` pairs; `tr('name')` picks the current language.
-- `app/Actions`: RequestAdoption, ConfirmPayment, CancelAdoption.
+- `app/Actions`: RequestAdoption, ConfirmPayment, CancelAdoption, ChangePalmStatus, SendMessage, Conversation.
+- `app/Http/Controllers/Dashboard`: the dashboard, the owner's farm actions and the chat. `resources/views/dashboard`: its views.
+- `resources/js/map.js`: the Liwa map. `resources/js/dashboard.js`: status menus and the chat.
 - `app/Filament`: admin resources, the income widget and role limits.
 - `lang/en/site.php`, `lang/ar/site.php`: every public string, in both languages.
 - `resources/views/site`: public pages.
-- `database/seeders/SampleFarmSeeder.php`: sample content until the real palms arrive.
+- `database/seeders/SampleFarmSeeder.php`: sample farms and palms until the real ones arrive. `DemoSeeder.php`: local demo accounts and adoptions.
 
 Never commit `.env` or keys.

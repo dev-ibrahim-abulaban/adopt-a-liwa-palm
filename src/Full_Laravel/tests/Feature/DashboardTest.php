@@ -1,0 +1,175 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\PalmStatus;
+use App\Enums\PaymentStatus;
+use App\Models\Adoption;
+use App\Models\Farm;
+use App\Models\Message;
+use App\Models\Palm;
+use App\Models\Plan;
+use App\Models\User;
+use Database\Seeders\DemoSeeder;
+use Database\Seeders\SampleFarmSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class DashboardTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        $this->seed([SampleFarmSeeder::class, DemoSeeder::class]);
+    }
+
+    private function user(string $who): User
+    {
+        return User::firstWhere('email', "{$who}@example.test");
+    }
+
+    private function farm(): Farm
+    {
+        return Farm::firstWhere('slug', 'sample-farm');
+    }
+
+    private function palm(int $number, string $farm = 'sample-farm'): Palm
+    {
+        return Farm::firstWhere('slug', $farm)->palms()->where('number', $number)->first();
+    }
+
+    public function test_home_is_a_map_of_every_palm_with_a_dashboard_button(): void
+    {
+        $response = $this->get('/en')->assertOk()->assertSee('id="liwa-map"', false)->assertSee('Dashboard');
+        $this->assertSame(Palm::count(), substr_count($response->getContent(), '"lat":') - Farm::count());
+        $this->get('/ar')->assertOk()->assertSee('لوحة التحكم')->assertSee('وقت الحصاد');
+    }
+
+    public function test_guests_are_sent_to_sign_in_and_each_role_gets_its_dashboard(): void
+    {
+        $this->get('/en/dashboard')->assertRedirect('/en/login');
+        $this->get('/ar/login')->assertOk()->assertSee('ادخل إلى لوحة التحكم');
+
+        $this->post('/en/login', ['email' => 'admin@example.test', 'password' => 'wrong'])->assertSessionHasErrors('email');
+        $this->post('/en/login', ['email' => 'admin@example.test', 'password' => DemoSeeder::PASSWORD])->assertRedirect('/en/dashboard');
+
+        $this->get('/en/dashboard')->assertOk()->assertSee('Every farm, owner, palm and adopter')->assertSee('Sample farm 7')->assertSee('owner2@example.test');
+        $this->post('/en/logout')->assertRedirect('/en');
+
+        $this->actingAs($this->user('owner'))->get('/en/dashboard')->assertOk()
+            ->assertSee('Sample family farm, Liwa')->assertSee('Payment requests')->assertDontSee('Sample farm 7');
+        $this->actingAs($this->user('adopter'))->get('/ar/dashboard')->assertOk()
+            ->assertSee('نخيلي')->assertSee('وقت الحصاد');
+        $this->actingAs($this->user('keeper'))->get('/en/dashboard')->assertRedirect('/admin');
+    }
+
+    public function test_adopters_cannot_use_the_admin_panel(): void
+    {
+        $this->actingAs($this->user('adopter'))->get('/admin')->assertForbidden();
+    }
+
+    public function test_owner_moves_an_adopted_palm_to_harvest_and_the_adopter_is_told(): void
+    {
+        $owner = $this->user('owner');
+        $palm = $this->palm(8);
+
+        $this->actingAs($owner)->post("/en/dashboard/palms/{$palm->slug}/status", ['status' => 'harvest'])->assertSessionHas('status');
+
+        $this->assertSame(PalmStatus::Harvest, $palm->fresh()->status);
+        $message = Message::latest('id')->first();
+        $this->assertSame(Message::KIND_STATUS, $message->kind);
+        $this->assertSame($this->user('adopter')->id, $message->adopter_id);
+        $this->assertStringContainsString('Harvest time', $message->toChat($owner)['body']);
+    }
+
+    public function test_status_follows_the_adoption(): void
+    {
+        $owner = $this->user('owner');
+
+        // A paid palm cannot go back to available without cancelling.
+        $this->actingAs($owner)->post('/en/dashboard/palms/'.$this->palm(8)->slug.'/status', ['status' => 'available'])
+            ->assertSessionHasErrors('status');
+        // A free palm cannot be marked adopted by hand.
+        $this->post('/en/dashboard/palms/'.$this->palm(1)->slug.'/status', ['status' => 'adopted'])
+            ->assertSessionHasErrors('status');
+        $this->post('/en/dashboard/palms/'.$this->palm(1)->slug.'/status', ['status' => 'bogus'])
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame(PalmStatus::Adopted, $this->palm(8)->status);
+        $this->assertSame(PalmStatus::Available, $this->palm(1)->status);
+    }
+
+    public function test_owners_only_change_their_own_farm(): void
+    {
+        $this->actingAs($this->user('owner'))
+            ->post('/en/dashboard/palms/'.$this->palm(3, 'sample-farm-2')->slug.'/status', ['status' => 'harvest'])
+            ->assertForbidden();
+        $this->actingAs($this->user('adopter'))
+            ->post('/en/dashboard/palms/'.$this->palm(8)->slug.'/status', ['status' => 'harvest'])
+            ->assertForbidden();
+    }
+
+    public function test_owner_confirms_and_cancels_payment_requests(): void
+    {
+        $owner = $this->user('owner');
+        $farm = $this->farm();
+        $plan = Plan::where('farm_id', $farm->id)->first();
+        $make = fn (int $n) => Adoption::create([
+            'palm_id' => $this->palm($n)->id, 'plan_id' => $plan->id, 'visitor_name' => 'Visitor', 'visitor_phone' => '1',
+            'payment_method' => 'cash', 'amount_aed' => 100,
+        ]);
+        $first = $make(1);
+        $this->palm(1)->update(['status' => PalmStatus::Reserved]);
+        $second = $make(2);
+        $this->palm(2)->update(['status' => PalmStatus::Reserved]);
+
+        $this->actingAs($owner)->post("/en/dashboard/adoptions/{$first->public_token}/confirm")->assertSessionHas('status');
+        $this->post("/en/dashboard/adoptions/{$second->public_token}/cancel")->assertSessionHas('status');
+
+        $this->assertSame(PaymentStatus::Confirmed, $first->fresh()->payment_status);
+        $this->assertSame(PalmStatus::Adopted, $this->palm(1)->status);
+        $this->assertSame(PalmStatus::Available, $this->palm(2)->status);
+
+        $this->actingAs($this->user('owner2'))->post("/en/dashboard/adoptions/{$first->public_token}/cancel")->assertForbidden();
+    }
+
+    public function test_owner_and_adopter_chat_and_nobody_else_can_read_it(): void
+    {
+        $farm = $this->farm();
+        $adopter = $this->user('adopter');
+        $url = "/en/dashboard/chat/{$farm->id}/{$adopter->id}";
+
+        $sent = $this->actingAs($adopter)->postJson($url, ['body' => 'Hello from the adopter'])->assertCreated()->json('message');
+        $this->assertTrue($sent['mine']);
+
+        $this->actingAs($this->user('owner'))->getJson($url.'?after='.($sent['id'] - 1))->assertOk()
+            ->assertJsonPath('messages.0.body', 'Hello from the adopter')->assertJsonPath('messages.0.mine', false);
+        $this->assertNotNull(Message::find($sent['id'])->read_at);
+
+        $this->actingAs($this->user('owner2'))->getJson($url)->assertForbidden();
+        $this->actingAs($this->user('admin'))->postJson($url, ['body' => 'x'])->assertForbidden();
+        $this->actingAs($adopter)->postJson($url, ['body' => ''])->assertUnprocessable();
+
+        // No palm on that farm: no conversation.
+        $this->actingAs($adopter)->getJson('/en/dashboard/chat/'.Farm::firstWhere('slug', 'sample-farm-7')->id.'/'.$adopter->id)->assertForbidden();
+    }
+
+    public function test_a_signed_in_adopter_who_adopts_sees_the_palm_on_their_dashboard(): void
+    {
+        $adopter = $this->user('adopter');
+        $palm = $this->palm(5);
+
+        $this->actingAs($adopter)->post("/en/palms/{$palm->slug}/adopt", [
+            'plan_id' => Plan::where('farm_id', $palm->farm_id)->first()->id,
+            'visitor_name' => $adopter->name,
+            'visitor_email' => $adopter->email,
+            'payment_method' => 'link',
+        ])->assertRedirect();
+
+        $this->assertSame($adopter->id, Adoption::latest('id')->first()->adopter_id);
+        $this->get('/en/dashboard')->assertOk()->assertSee('Palm 5')->assertSee('Waiting for payment');
+    }
+}
