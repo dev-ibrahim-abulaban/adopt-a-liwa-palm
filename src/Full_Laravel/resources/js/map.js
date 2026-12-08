@@ -9,8 +9,8 @@ import L from 'leaflet';
 
 const PALM_ZOOM = 15;
 const MINI_PALM_ZOOM = 14;
-// Home map: plot outlines from zoom 13, their numbers from 15, palms (loaded as you move) from 16.
-const OUTLINE_ZOOM = 13;
+// Home map: plot outlines from zoom 11, their numbers from 15, palms (loaded as you move) from 16.
+const OUTLINE_ZOOM = 11;
 const PLOT_LABEL_ZOOM = 15;
 const LAZY_PALM_ZOOM = 16;
 
@@ -275,9 +275,12 @@ export function initMap(el) {
         const farm = farmsById[palm.f];
         return `${palm.v} ${t.palm} ${palm.n} ${palm.c || ''} ${farm?.name ?? ''} ${farm?.plot ? `${t.plot} ${farm.plot}` : ''}`.toLowerCase();
     };
+    // A number that is a plot's number picks that plot's palms only.
+    const plotFor = (q) => (/^\d+$/.test(q) ? farms.find((f) => String(f.plot) === q) : null);
     matches = (palm) => {
         const q = query();
-        return (activeFilter === 'all' || palm.s === activeFilter) && (!q || textOf(palm).includes(q));
+        const plot = plotFor(q);
+        return (activeFilter === 'all' || palm.s === activeFilter) && (!q || (plot ? palm.f === plot.id : textOf(palm).includes(q)));
     };
 
     const apply = () => {
@@ -350,7 +353,7 @@ export function initMap(el) {
             empty.hidden = true;
             return;
         }
-        const plot = /^\d+$/.test(q) ? farms.find((f) => String(f.plot) === q) : null;
+        const plot = plotFor(q);
         const named = plot ? [plot] : farms.filter((f) => f.name.toLowerCase().includes(q));
         if (named.length) {
             const points = named.flatMap((f) => (Array.isArray(f.b) && f.b.length ? f.b : [[f.lat, f.lng]]));

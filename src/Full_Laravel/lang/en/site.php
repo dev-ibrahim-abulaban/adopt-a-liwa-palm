@@ -143,7 +143,7 @@ return [
     ],
     'map' => [
         'title' => 'Palms of Liwa',
-        'search' => 'Search a farm, variety or palm number',
+        'search' => 'Search a farm, plot number or palm code',
         'all' => 'All',
         'legend' => 'Palm status',
         'open_palm' => 'Open palm page',
