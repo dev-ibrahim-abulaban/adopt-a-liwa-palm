@@ -21,13 +21,13 @@ class SiteController extends Controller
 {
     public function home(): View
     {
-        $palms = Palm::with('farm')->get();
+        // Farms and plots only: the map loads the palms in view as the visitor zooms in.
         $farms = Farm::orderBy('id')->get();
 
         return view('site.home', [
             'farms' => $farms,
-            'map' => MapData::forPalms($palms, $farms),
-            'counts' => $palms->countBy(fn (Palm $p) => $p->status->value),
+            'map' => MapData::forHome($farms),
+            'counts' => Palm::query()->toBase()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
         ]);
     }
 

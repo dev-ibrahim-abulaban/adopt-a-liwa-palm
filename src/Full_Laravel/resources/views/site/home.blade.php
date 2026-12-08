@@ -73,6 +73,7 @@
                 <div><dt class="text-muted">{{ __('site.map.farm') }}</dt><dd class="font-semibold" data-card-farm></dd></div>
                 <div><dt class="text-muted">{{ __('site.palm.variety') }}</dt><dd class="font-semibold" data-card-variety></dd></div>
             </dl>
+            <p data-card-note hidden class="mt-4 rounded-xl bg-cream px-3 py-2 text-sm text-muted ring-1 ring-line"></p>
             <div class="mt-5 grid gap-2">
                 <a data-card-adopt href="#" class="rounded-full bg-ink px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-black">{{ __('site.map.adopt') }}</a>
                 <a data-card-link href="#" class="rounded-full border border-line px-4 py-2.5 text-center text-sm font-semibold hover:bg-cream">{{ __('site.map.open_palm') }}</a>

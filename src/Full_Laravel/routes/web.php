@@ -5,6 +5,7 @@ use App\Http\Controllers\Dashboard\ChatController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dashboard\FarmController;
 use App\Http\Controllers\Dashboard\ScanController;
+use App\Http\Controllers\MapController;
 use App\Http\Controllers\QrSheetController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\SiteController;
@@ -20,6 +21,7 @@ Route::prefix('{locale}')
     ->middleware(SetLocale::class)
     ->group(function () {
         Route::get('/', [SiteController::class, 'home'])->name('home');
+        Route::get('/map/palms', [MapController::class, 'palms'])->middleware('throttle:120,1')->name('map.palms');
         Route::get('/about', [SiteController::class, 'about'])->name('about');
         Route::get('/palms/{palm}', [SiteController::class, 'palm'])->name('palms.show');
         Route::get('/adoptions/{adoption}', [SiteController::class, 'adoption'])->name('adoptions.show');

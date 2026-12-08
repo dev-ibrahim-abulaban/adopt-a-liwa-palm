@@ -56,3 +56,21 @@
 .farm-label::before {
     display: none;
 }
+.plot-label {
+    background: rgb(31 42 30 / 0.78);
+    border: 0;
+    border-radius: 6px;
+    box-shadow: none;
+    color: #fff;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 1px 6px;
+    pointer-events: none;
+}
+.plot-label::before {
+    display: none;
+}
+.plot-label.is-open {
+    background: rgb(255 255 255 / 0.94);
+    color: var(--color-ink);
+}

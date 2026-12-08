@@ -9,6 +9,10 @@ import L from 'leaflet';
 
 const PALM_ZOOM = 15;
 const MINI_PALM_ZOOM = 14;
+// Home map: plot outlines from zoom 13, their numbers from 15, palms (loaded as you move) from 16.
+const OUTLINE_ZOOM = 13;
+const PLOT_LABEL_ZOOM = 15;
+const LAZY_PALM_ZOOM = 16;
 
 const MAX_ZOOM = 21;
 
@@ -58,7 +62,9 @@ function farmPin(farm, statuses, t) {
 export function initMap(el) {
     const data = JSON.parse(el.dataset.map);
     const mode = el.dataset.mode || 'home';
-    const { palms, farms, statuses, text: t } = data;
+    const { farms, statuses, text: t } = data;
+    // The home map gets no palms in the page: it loads the ones in view from palmsUrl.
+    const lazy = Boolean(data.palmsUrl);
     const rtl = document.documentElement.dir === 'rtl';
 
     const layers = tiles(data.imagery);
@@ -73,26 +79,75 @@ export function initMap(el) {
     L.control.layers({ Satellite: layers.satellite, Map: layers.streets }, null, { position: rtl ? 'bottomleft' : 'bottomright' }).addTo(map);
 
     const farmsById = Object.fromEntries(farms.map((f) => [f.id, f]));
+    const total = (farm) => Object.values(farm.counts).reduce((a, b) => a + b, 0);
     const palmLayer = L.layerGroup();
     const pinLayer = L.layerGroup();
+    const outlineLayer = L.layerGroup();
+    const labelLayer = L.layerGroup();
     const markers = [];
+    const markersById = new Map();
 
-    farms.forEach((farm) => {
+    // Pins for farms with an owner; plots found by satellite show as outlines with their number.
+    farms.filter((f) => !f.plot || f.open).forEach((farm) => {
         L.marker([farm.lat, farm.lng], { icon: farmPin(farm, statuses, t), title: farm.name, keyboard: true })
             .on('click', () => map.flyTo([farm.lat, farm.lng], 17, { duration: 0.8 }))
-            .bindTooltip(`${escapeHtml(farm.name)} · ${Object.values(farm.counts).reduce((a, b) => a + b, 0)} ${escapeHtml(t.palms)}`, { direction: 'top', offset: [0, -18] })
+            .bindTooltip(`${escapeHtml(farm.name)} · ${total(farm)} ${escapeHtml(t.palms)}`, { direction: 'top', offset: [0, -18] })
             .addTo(pinLayer);
     });
 
-    palms.forEach((palm) => {
-        const color = statuses[palm.s].color;
-        const marker = L.circleMarker([palm.lat, palm.lng], {
-            radius: 6,
-            color,
-            weight: 2.5,
-            fillColor: color,
-            fillOpacity: 0.35,
+    // Each farm's boundary, as drawn by its owner or found on the satellite image.
+    farms.filter((f) => Array.isArray(f.b) && f.b.length > 2).forEach((farm) => {
+        const unclaimed = farm.plot && !farm.open;
+        const shape = L.polygon(farm.b, unclaimed
+            ? { color: '#ffffff', weight: 1.5, opacity: 0.85, fillColor: '#ffffff', fillOpacity: 0.04, interactive: mode === 'home' }
+            : { color: '#ffffff', weight: 2, dashArray: '6 6', fill: false, interactive: false });
+        if (unclaimed && mode === 'home') {
+            shape.bindTooltip(`${escapeHtml(farm.name)} · ${escapeHtml(t.unclaimed)} · ${total(farm)} ${escapeHtml(t.palms)}`, { sticky: true });
+            shape.on('click', () => map.getZoom() < LAZY_PALM_ZOOM && map.flyToBounds(farm.b, { padding: [30, 30], maxZoom: 18, duration: 0.6 }));
+        }
+        shape.addTo(outlineLayer);
+
+        if (unclaimed) {
+            L.tooltip({ permanent: true, direction: 'center', className: 'plot-label', interactive: false })
+                .setLatLng([farm.lat, farm.lng])
+                .setContent(String(farm.plot))
+                .addTo(labelLayer);
+        } else {
+            const top = Math.max(...farm.b.map((p) => p[0]));
+            L.tooltip({ permanent: true, direction: 'top', className: 'farm-label', offset: [0, -4] })
+                .setLatLng([top, farm.lng])
+                .setContent(`${escapeHtml(farm.name)}${farm.sample ? ` · ${escapeHtml(t.sample)}` : ''}`)
+                .addTo(labelLayer);
+        }
+    });
+
+    // A palm ring is as wide as its crown on the ground, so it sits on the tree.
+    const style = (entry, zoom) => {
+        const { palm, marker, ring, dim } = entry;
+        const px = (palm.r || 7) / 2 / metresPerPixel(palm.lat, zoom);
+        const radius = Math.max(4, Math.min(60, px));
+        const solid = px < 6;
+        marker.setRadius(radius);
+        marker.setStyle({
+            weight: solid ? 1.5 : 3,
+            color: solid ? '#ffffff' : statuses[palm.s].color,
+            opacity: dim ? 0.15 : 1,
+            fillOpacity: (solid ? 1 : 0.18) * (dim ? 0.15 : 1),
         });
+        ring?.setRadius(radius + 5);
+    };
+    const resize = () => {
+        const zoom = map.getZoom();
+        markers.forEach((entry) => style(entry, zoom));
+    };
+
+    let matches = () => true;
+    function addPalm(palm) {
+        if (markersById.has(palm.id)) {
+            return markersById.get(palm.id);
+        }
+        const color = statuses[palm.s].color;
+        const marker = L.circleMarker([palm.lat, palm.lng], { radius: 6, color, weight: 2.5, fillColor: color, fillOpacity: 0.35 });
         const label = `${palm.c || `${t.palm} ${palm.n}`} · ${palm.v}`;
         marker.bindTooltip(palm.mine ? `★ ${escapeHtml(label)} · ${escapeHtml(t.mine)}` : escapeHtml(label), { direction: 'top', offset: [0, -6] });
         if (mode === 'home') {
@@ -105,58 +160,65 @@ export function initMap(el) {
         const ring = palm.mine
             ? L.circleMarker([palm.lat, palm.lng], { radius: 12, color: '#ffffff', weight: 3, dashArray: '4 3', fill: false, interactive: false }).addTo(palmLayer)
             : null;
-        markers.push({ palm, marker, ring });
+        const entry = { palm, marker, ring, dim: !matches(palm) };
+        markers.push(entry);
+        markersById.set(palm.id, entry);
         marker.addTo(palmLayer);
-    });
+        style(entry, map.getZoom() ?? 13);
+        return entry;
+    }
+    data.palms.forEach(addPalm);
 
-    // Each farm's boundary, as drawn by its owner and scanned from the satellite.
-    farms.filter((f) => Array.isArray(f.b) && f.b.length > 2).forEach((farm) => {
-        L.polygon(farm.b, { color: '#ffffff', weight: 2, dashArray: '6 6', fill: false, interactive: false }).addTo(palmLayer);
-    });
-
-    // A palm ring is as wide as its crown on the ground, so it sits on the tree.
-    const resize = () => {
-        const zoom = map.getZoom();
-        markers.forEach(({ palm, marker, ring, dim }) => {
-            const px = (palm.r || 7) / 2 / metresPerPixel(palm.lat, zoom);
-            const radius = Math.max(4, Math.min(60, px));
-            const solid = px < 6;
-            marker.setRadius(radius);
-            marker.setStyle({
-                weight: solid ? 1.5 : 3,
-                color: solid ? '#ffffff' : statuses[palm.s].color,
-                opacity: dim ? 0.15 : 1,
-                fillOpacity: (solid ? 1 : 0.18) * (dim ? 0.15 : 1),
-            });
-            ring?.setRadius(radius + 5);
-        });
+    // Lazy loading: the palms in view (and a margin), once zoomed in close enough.
+    let loaded = null;
+    let request = 0;
+    const fetchPalms = async (params) => {
+        const url = new URL(data.palmsUrl, window.location.origin);
+        Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+        const response = await fetch(url, { headers: { Accept: 'application/json' } });
+        return response.ok ? (await response.json()).palms : [];
     };
-    map.on('zoomend', resize);
-
-    // Farm labels show next to the palms once zoomed in.
-    farms.forEach((farm) => {
-        const top = Array.isArray(farm.b) && farm.b.length ? Math.max(...farm.b.map((p) => p[0])) : farm.lat;
-        L.tooltip({ permanent: true, direction: 'top', className: 'farm-label', offset: [0, -4] })
-            .setLatLng([top, farm.lng])
-            .setContent(`${escapeHtml(farm.name)}${farm.sample ? ` · ${escapeHtml(t.sample)}` : ''}`)
-            .addTo(palmLayer);
-    });
-
-    const palmZoom = mode === 'home' ? PALM_ZOOM : MINI_PALM_ZOOM;
-    const sync = () => {
-        const close = map.getZoom() >= palmZoom;
-        if (close) {
-            map.removeLayer(pinLayer);
-            palmLayer.addTo(map);
-        } else {
-            map.removeLayer(palmLayer);
-            pinLayer.addTo(map);
+    const loadInView = async () => {
+        if (!lazy || map.getZoom() < LAZY_PALM_ZOOM) {
+            return;
         }
+        const view = map.getBounds();
+        if (loaded && loaded.contains(view)) {
+            return;
+        }
+        const wanted = view.pad(0.5);
+        const id = ++request;
+        const palms = await fetchPalms({
+            bbox: [wanted.getSouth(), wanted.getWest(), wanted.getNorth(), wanted.getEast()].map((n) => n.toFixed(5)).join(','),
+        });
+        if (id !== request) {
+            return;
+        }
+        palms.forEach(addPalm);
+        loaded = wanted;
+    };
+
+    const palmZoom = lazy ? LAZY_PALM_ZOOM : mode === 'home' ? PALM_ZOOM : MINI_PALM_ZOOM;
+    const show = (layer, on) => (on ? layer.addTo(map) : map.removeLayer(layer));
+    const sync = () => {
+        const zoom = map.getZoom();
+        if (lazy) {
+            show(pinLayer, zoom < PLOT_LABEL_ZOOM);
+            show(outlineLayer, zoom >= OUTLINE_ZOOM);
+            show(labelLayer, zoom >= PLOT_LABEL_ZOOM);
+        } else {
+            show(pinLayer, zoom < palmZoom);
+            show(outlineLayer, zoom >= palmZoom);
+            show(labelLayer, zoom >= palmZoom);
+        }
+        show(palmLayer, zoom >= palmZoom);
+        resize();
     };
     map.on('zoomend', sync);
+    map.on('moveend', loadInView);
 
-    const mine = palms.filter((p) => p.mine);
-    const focus = (mine.length ? mine : palms).map((p) => [p.lat, p.lng]);
+    const mine = data.palms.filter((p) => p.mine);
+    const focus = (mine.length ? mine : data.palms).map((p) => [p.lat, p.lng]);
     const outline = farms.flatMap((f) => (Array.isArray(f.b) ? f.b : []));
     if (data.focusBoundary && outline.length) {
         map.fitBounds(outline, { padding: [20, 20], maxZoom: 19 });
@@ -168,7 +230,6 @@ export function initMap(el) {
         map.setView([23.12, 53.78], 11);
     }
     sync();
-    resize();
 
     // Home page: search, filters and the palm card.
     if (mode !== 'home') {
@@ -184,37 +245,49 @@ export function initMap(el) {
     function openCard(palm) {
         const farm = farmsById[palm.f];
         const status = statuses[palm.s];
+        const open = farm?.open !== false;
         card.querySelector('[data-card-title]').textContent = `${t.palm} ${palm.n}`;
         card.querySelector('[data-card-code]').textContent = palm.c || '';
         card.querySelector('[data-card-farm]').textContent = farm?.name ?? '';
         card.querySelector('[data-card-variety]').textContent = palm.v;
         card.querySelector('[data-card-sample]').hidden = !farm?.sample;
-        card.querySelector('[data-card-badge]').innerHTML = `<span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style="background:${status.color}22;color:${status.color}">
-            <span class="size-2 rounded-full" style="background:${status.color}"></span>${escapeHtml(status.label)}</span>`;
+        card.querySelector('[data-card-badge]').innerHTML = open
+            ? `<span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style="background:${status.color}22;color:${status.color}">
+                <span class="size-2 rounded-full" style="background:${status.color}"></span>${escapeHtml(status.label)}</span>`
+            : `<span class="inline-flex rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600">${escapeHtml(t.unclaimed)}</span>`;
+        const note = card.querySelector('[data-card-note]');
+        if (note) {
+            note.hidden = open;
+            note.textContent = open ? '' : t.unclaimedNote;
+        }
         card.querySelector('[data-card-link]').href = palm.url;
         const adopt = card.querySelector('[data-card-adopt]');
         adopt.href = `${palm.url}#adopt`;
-        adopt.hidden = palm.s !== 'available';
+        adopt.hidden = !open || palm.s !== 'available';
         card.hidden = false;
         map.flyTo([palm.lat, palm.lng], Math.max(map.getZoom(), 18), { duration: 0.6 });
     }
 
     card.querySelector('[data-card-close]').addEventListener('click', () => (card.hidden = true));
 
+    const query = () => (searchInput.value || '').trim().toLowerCase();
+    const textOf = (palm) => {
+        const farm = farmsById[palm.f];
+        return `${palm.v} ${t.palm} ${palm.n} ${palm.c || ''} ${farm?.name ?? ''} ${farm?.plot ? `${t.plot} ${farm.plot}` : ''}`.toLowerCase();
+    };
+    matches = (palm) => {
+        const q = query();
+        return (activeFilter === 'all' || palm.s === activeFilter) && (!q || textOf(palm).includes(q));
+    };
+
     const apply = () => {
-        const q = (searchInput.value || '').trim().toLowerCase();
         const shown = [];
         markers.forEach((entry) => {
-            const { palm } = entry;
-            const farm = farmsById[palm.f]?.name ?? '';
-            const matches = (activeFilter === 'all' || palm.s === activeFilter)
-                && (!q || `${palm.v} ${t.palm} ${palm.n} ${palm.c || ''} ${farm}`.toLowerCase().includes(q));
-            entry.dim = !matches;
-            if (matches) {
-                shown.push([palm.lat, palm.lng]);
+            entry.dim = !matches(entry.palm);
+            if (!entry.dim) {
+                shown.push([entry.palm.lat, entry.palm.lng]);
             }
         });
-        empty.hidden = shown.length > 0;
         resize();
         return shown;
     };
@@ -239,6 +312,7 @@ export function initMap(el) {
             `${option.querySelector('[data-option-label]').textContent} · ${option.querySelector('[data-option-count]').textContent}`;
         openMenu(false);
         toggle.focus();
+        empty.hidden = true;
         apply();
         if (map.getZoom() < palmZoom) {
             map.setZoom(palmZoom);
@@ -266,27 +340,54 @@ export function initMap(el) {
         if (!menu.contains(event.target)) openMenu(false);
     });
 
+    // Search: a plot number or farm name flies to that farm; anything else
+    // (a palm code, a variety) is looked up on the server when the palms are not loaded yet.
     let timer;
-    const search = () => {
-        const shown = apply();
-        if (searchInput.value.trim() && shown.length) {
+    const search = async () => {
+        const q = query();
+        let shown = apply();
+        if (!q) {
+            empty.hidden = true;
+            return;
+        }
+        const plot = /^\d+$/.test(q) ? farms.find((f) => String(f.plot) === q) : null;
+        const named = plot ? [plot] : farms.filter((f) => f.name.toLowerCase().includes(q));
+        if (named.length) {
+            const points = named.flatMap((f) => (Array.isArray(f.b) && f.b.length ? f.b : [[f.lat, f.lng]]));
+            empty.hidden = true;
+            map.fitBounds(points, { padding: [60, 60], maxZoom: 18 });
+            return;
+        }
+        if (lazy) {
+            (await fetchPalms({ q })).forEach(addPalm);
+            if (q !== query()) {
+                return;
+            }
+            shown = apply();
+        }
+        empty.hidden = shown.length > 0;
+        if (shown.length) {
             map.fitBounds(shown, { padding: [60, 60], maxZoom: 18 });
         }
     };
     searchInput.addEventListener('input', () => {
         clearTimeout(timer);
-        timer = setTimeout(search, 250);
+        timer = setTimeout(search, 300);
     });
 
     return map;
 }
 
 /*
- * Farm sign-up: the owner taps the corners of their farm on the satellite
- * map. The corners go into a hidden input as [[lat, lng], ...].
+ * Farm sign-up: the owner picks their plot (found by satellite) by number or
+ * by tapping it, or taps the corners of their farm on the satellite map.
+ * The plot number goes into its own input; corners go into a hidden input
+ * as [[lat, lng], ...]. Choosing one clears the other.
  */
 export function initDraw(el) {
     const input = document.querySelector(el.dataset.drawInput);
+    const plotInput = el.dataset.plotInputFor ? document.querySelector(el.dataset.plotInputFor) : null;
+    const plots = JSON.parse(el.dataset.plots || '[]');
     const imagery = JSON.parse(el.dataset.imagery || '{}');
     const layers = tiles(imagery);
     const rtl = document.documentElement.dir === 'rtl';
@@ -302,6 +403,44 @@ export function initDraw(el) {
     const shape = L.polygon([], { color: '#E0A526', weight: 3, fillOpacity: 0.15 }).addTo(map);
     const corners = L.layerGroup().addTo(map);
     const status = el.parentElement.querySelector('[data-draw-status]');
+    const plotStatus = document.querySelector('[data-plot-status]');
+
+    // The plots, each with its number; the chosen one is filled in amber.
+    const plotStyle = { color: '#ffffff', weight: 1.5, fillColor: '#ffffff', fillOpacity: 0.06 };
+    const picked = { color: '#E0A526', weight: 3, fillColor: '#E0A526', fillOpacity: 0.25 };
+    const plotLabels = L.layerGroup();
+    const byNumber = new Map();
+    let chosen = null;
+
+    const choose = (number, fly = true) => {
+        if (chosen) chosen.shape.setStyle(plotStyle);
+        chosen = byNumber.get(Number(number)) || null;
+        if (chosen) {
+            chosen.shape.setStyle(picked);
+            points = [];
+            redraw();
+            if (fly) map.flyToBounds(chosen.plot.b, { padding: [30, 30], maxZoom: 18, duration: 0.6 });
+        }
+        if (plotStatus) {
+            plotStatus.textContent = chosen ? plotStatus.dataset.template.replace(':number', chosen.plot.n) : '';
+        }
+    };
+
+    plots.forEach((plot) => {
+        const shape = L.polygon(plot.b, plotStyle).addTo(map);
+        shape.on('click', (e) => {
+            // While corners are being tapped, a tap on a plot is one more corner.
+            if (points.length) return;
+            L.DomEvent.stop(e);
+            if (plotInput) plotInput.value = plot.n;
+            choose(plot.n, false);
+        });
+        L.tooltip({ permanent: true, direction: 'center', className: 'plot-label', interactive: false })
+            .setLatLng([plot.lat, plot.lng]).setContent(String(plot.n)).addTo(plotLabels);
+        byNumber.set(plot.n, { plot, shape });
+    });
+    const labelsFor = () => (map.getZoom() >= 15 ? plotLabels.addTo(map) : map.removeLayer(plotLabels));
+    map.on('zoomend', labelsFor);
 
     const redraw = () => {
         shape.setLatLngs(points);
@@ -314,6 +453,11 @@ export function initDraw(el) {
     };
 
     map.on('click', (e) => {
+        // Drawing instead of picking a plot.
+        if (chosen) {
+            if (plotInput) plotInput.value = '';
+            choose(null);
+        }
         points.push([e.latlng.lat, e.latlng.lng]);
         redraw();
     });
@@ -325,9 +469,19 @@ export function initDraw(el) {
         points = [];
         redraw();
     });
+    plotInput?.addEventListener('input', () => choose(plotInput.value));
 
     if (points.length) {
         map.fitBounds(points, { padding: [30, 30] });
+        redraw();
+    } else if (plotInput?.value && byNumber.has(Number(plotInput.value))) {
+        choose(plotInput.value, false);
+        map.fitBounds(chosen.plot.b, { padding: [30, 30], maxZoom: 18 });
+    } else if (plots.length) {
+        map.fitBounds(plots.flatMap((p) => p.b), { padding: [20, 20] });
+        redraw();
+    } else {
+        redraw();
     }
-    redraw();
+    labelsFor();
 }

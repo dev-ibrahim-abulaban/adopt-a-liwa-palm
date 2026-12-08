@@ -39,7 +39,9 @@ class DashboardController extends Controller
 
     private function admin(User $user): View
     {
+        // Farms with an owner or drawn by hand; plots found by satellite wait on the map until claimed.
         $farms = Farm::with('owner')
+            ->where(fn ($q) => $q->whereNull('plot_number')->orWhereNotNull('owner_id'))
             ->withCount([
                 'palms',
                 'palms as taken_count' => fn ($q) => $q->whereIn('status', [PalmStatus::Adopted, PalmStatus::Harvest]),
@@ -63,7 +65,7 @@ class DashboardController extends Controller
                 ->withCount('farms', 'adoptions')->orderBy('name')->get(),
             'messageCount' => Message::count(),
             'farmRequests' => FarmRequest::where('status', FarmRequest::PENDING)->oldest()->get(),
-            'map' => MapData::forPalms(Palm::with('farm')->get(), Farm::all()),
+            'map' => MapData::forHome(Farm::all()),
         ]);
     }
 
