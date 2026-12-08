@@ -1,58 +1,67 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Adopt a Liwa Palm: Laravel + Filament version
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+The same app as `src/web`, built with Laravel 13 and a Filament 5 admin panel. A Liwa Festival visitor adopts a named date palm on a family farm in Liwa and pays the farm directly. A young family member, the palm keeper, posts photo updates, and the visitor is invited back for the July harvest.
 
-## About Laravel
+## What it does
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+**Public site** at `/en` (default) and `/ar` (right to left). Visitors never make an account.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Home: the farm, how it works, the palm grid, the latest keeper updates, July harvest sign-up.
+- Palm page `/{en|ar}/palms/{slug}`: story, keeper, updates, and the adoption request form (plan, name, phone or email, optional gift name, payment by the family's link or in cash).
+- Request page `/{en|ar}/adoptions/{token}`: payment steps while pending, then a printable certificate once the family confirms. The token is random; the page shows a first name only.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+**Admin panel** at `/admin`, for accounts with a role:
 
-## Learning Laravel
+| Role | Can use |
+|---|---|
+| `family` | Adoption requests (confirm payment, cancel, WhatsApp the visitor), keeper updates, harvest sign-ups, palms, plans, farm settings, income dashboard, QR sheet |
+| `team` | The same |
+| `keeper` | Keeper updates only (photo resized on the phone before upload, plus a note) |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Two visitors can't reserve the same palm**: the request reserves it with a conditional update inside one transaction (`app/Actions/RequestAdoption.php`). Confirming marks it adopted; cancelling frees it.
+- **Income vs bulk**: the dashboard compares what the family received with the same dates' bulk value (kg × `BULK_PRICE_AED_PER_KG`, default AED 6).
+- **Updates to adopters**: each update has "Send to adopters", which opens WhatsApp click-to-chat links (no API account needed).
+- **QR codes**: Palms → "Print QR codes" opens a printable sheet, one code per palm, linking to `PALM_PUBLIC_URL`.
+- The team never holds money: visitors pay through the family's own payment link or in cash.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+All content is labelled "Sample" while the farm's `is_sample` setting is on.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Run it
 
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Needs PHP 8.3+, Composer and Node 20+.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+cd src/Full_Laravel
+composer install
+npm install && npm run build
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed      # SQLite by default; sample farm, 6 palms, one plan
+php artisan storage:link        # serves uploaded photos
+php artisan serve               # http://127.0.0.1:8000/en and /ar, admin at /admin
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Locally the seeder also makes demo accounts `team@example.test`, `family@example.test` and `keeper@example.test` (password `password`). Real accounts:
 
-## Contributing
+```bash
+php artisan app:create-user
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Test
 
-## Code of Conduct
+```bash
+php artisan test
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+The feature tests cover both languages, the adoption request, the double-booking guard, validation, the certificate, cancelling, harvest sign-ups, admin roles, confirming payment from the admin table and keeper updates.
 
-## Security Vulnerabilities
+## Where things are
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+- `app/Models`: Farm, Palm, Plan, Adoption, PalmUpdate, HarvestSignup. Text columns come in `_en` / `_ar` pairs; `tr('name')` picks the current language.
+- `app/Actions`: RequestAdoption, ConfirmPayment, CancelAdoption.
+- `app/Filament`: admin resources, the income widget and role limits.
+- `lang/en/site.php`, `lang/ar/site.php`: every public string, in both languages.
+- `resources/views/site`: public pages.
+- `database/seeders/SampleFarmSeeder.php`: sample content until the real palms arrive.
 
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Never commit `.env` or keys.

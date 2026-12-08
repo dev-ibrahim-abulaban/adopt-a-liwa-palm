@@ -11,6 +11,7 @@ use App\Models\Palm;
 use App\Models\PalmUpdate;
 use App\Models\Plan;
 use App\Models\User;
+use App\Support\IncomeReport;
 use Database\Seeders\SampleFarmSeeder;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -83,7 +84,7 @@ class AdminPanelTest extends TestCase
         $this->assertEquals(120, $adoption->amount_aed);
         $this->assertSame(PalmStatus::Adopted, $adoption->palm->status);
 
-        $report = \App\Support\IncomeReport::make();
+        $report = IncomeReport::make();
         $this->assertSame(1, $report->confirmed);
         $this->assertEquals(120, $report->receivedAed);
         $this->assertEquals(5 * 6, $report->bulkValueAed);

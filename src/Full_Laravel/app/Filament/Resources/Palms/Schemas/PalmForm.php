@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Palms\Schemas;
 
 use App\Enums\PalmStatus;
+use App\Models\Farm;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -17,7 +18,7 @@ class PalmForm
     {
         return $schema->components([
             Section::make('Palm')->columns(2)->schema([
-                Select::make('farm_id')->relationship('farm', 'name_en')->required()->default(fn () => \App\Models\Farm::query()->value('id')),
+                Select::make('farm_id')->relationship('farm', 'name_en')->required()->default(fn () => Farm::query()->value('id')),
                 TextInput::make('number')->numeric()->minValue(1)->required(),
                 TextInput::make('variety_en')->label('Variety (English)')->required()->maxLength(255)
                     ->live(onBlur: true)

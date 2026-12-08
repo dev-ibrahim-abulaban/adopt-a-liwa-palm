@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Plans\Schemas;
 
+use App\Models\Farm;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -15,7 +16,7 @@ class PlanForm
     {
         return $schema->components([
             Section::make()->columns(2)->schema([
-                Select::make('farm_id')->relationship('farm', 'name_en')->required()->default(fn () => \App\Models\Farm::query()->value('id')),
+                Select::make('farm_id')->relationship('farm', 'name_en')->required()->default(fn () => Farm::query()->value('id')),
                 Toggle::make('active')->helperText('Only active plans show on palm pages.')->default(true)->inline(false),
                 TextInput::make('name_en')->label('Name (English)')->required()->maxLength(255),
                 TextInput::make('name_ar')->label('Name (Arabic)')->required()->maxLength(255)->extraInputAttributes(['dir' => 'rtl']),

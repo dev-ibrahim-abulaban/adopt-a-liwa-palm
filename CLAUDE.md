@@ -6,6 +6,7 @@ Tatweer Hackathon 2026, Track 2. One `main` branch holds everything; feature bra
 
 - `src/web/`: the Next.js app (run `npm` commands from here). Its own rules: @src/web/AGENTS.md
 - `src/backend/supabase/`: Supabase database migrations.
+- `src/Full_Laravel/`: the same app in Laravel 13 + Filament 5, with its own SQLite/Postgres schema. Its own rules: @src/Full_Laravel/CLAUDE.md
 - `docs/`: public project docs.
 - `docs/internal/`: internal team notes and the handoff. Start with @docs/internal/HANDOFF.md. Remove this folder before the repository is made public.
 

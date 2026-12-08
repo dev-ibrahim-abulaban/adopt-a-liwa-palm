@@ -27,14 +27,16 @@ We build no payment system: visitors pay through the farm's own payment link or 
 ## Repository layout
 
 ```
-src/web/       Next.js app
-src/backend/   Supabase migrations
-docs/          Project docs
+src/web/           Next.js app
+src/Full_Laravel/  Laravel + Filament version (see its README)
+src/backend/       Supabase migrations
+docs/              Project docs
 ```
 
 ## How it works
 
 - **App** (`src/web/`): Next.js 16, English at `/en` and Arabic at `/ar`. Sample content lives in `src/web/src/data/sample.ts` until the database is connected.
+- **Laravel version** (`src/Full_Laravel/`): the same app in Laravel 13 with a Filament 5 admin panel for the family, keeper and team. See [its README](src/Full_Laravel/README.md).
 - **Database** (`src/backend/supabase/migrations/`): Supabase Postgres. Visitors can read the catalogue and send an adoption request or a harvest sign-up, but can't read anyone's details. Only the family, the keeper and our team, listed in `team_members`, can see adoptions, confirm payments and post updates.
 
 ## Run it locally
