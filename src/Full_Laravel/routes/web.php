@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\QrSheetController;
 use App\Http\Controllers\SiteController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/en');
+
+Route::get('/admin/qr-sheet', QrSheetController::class)->middleware('auth')->name('admin.qr-sheet');
 
 Route::prefix('{locale}')
     ->whereIn('locale', SetLocale::LOCALES)
