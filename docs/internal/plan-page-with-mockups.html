@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خطة تبنَّ نخلة في ليوا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE work: a product plan the team checks before building
+   IDEA a product spec sheet: the real screens on devices, then how it works, features, tech and dates
+   PICTURE phones and browser windows showing every screen, drawn like the shipped app
+   COLOUR white ground, deep date-brown band, date gold highlight, palm green route; status green, amber, blue, grey
+   TYPE IBM Plex Sans Arabic + Geist, the app's own fonts
+   LAYOUT brown band with title and status tally; 3 columns of phones, wide panels, route, tables; one column on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#130e0b);--ink:light-dark(#231811,#f1e9e2);--mut:light-dark(#6a5b50,#b5a597);--line:light-dark(#ebe2da,#33271f);--soft:light-dark(#faf6f2,#1b140f);--band:#3d1d0c;--bandInk:#fbf3e8;--acc:light-dark(#1d7447,#62cf91);--ok:light-dark(#18804a,#56cf8d);--d15:light-dark(#9c5a00,#f2b252);--d19:light-dark(#2a5fc4,#86aefc);--later:light-dark(#6e6862,#aca59f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic","Geist",system-ui,sans-serif;overflow-x:clip}
+html[lang=en] body{font-family:"Geist","IBM Plex Sans Arabic",system-ui,sans-serif}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.top{background:var(--band);color:var(--bandInk)}
+.brand{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand>span{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px}
+.brand svg{width:26px;height:26px;color:#f2c46d}
+.lang{display:flex;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px}
+.lang button{all:unset;cursor:pointer;padding:8px 16px;border-radius:999px;font-size:14px;min-height:28px}
+.lang button[aria-pressed=true]{background:#f2c46d;color:#3d1d0c;font-weight:600}
+.lang button:focus-visible{outline:2px solid #f2c46d;outline-offset:2px}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.12;margin:22px 0 12px;text-wrap:balance;font-weight:700;max-width:20ch}
+html[lang=en] h1{letter-spacing:-.02em}
+.lead{font-size:18px;max-width:66ch;margin:0;color:#f0dcc4}
+.tally{display:flex;flex-wrap:wrap;gap:5px;margin-top:26px}
+.tally i{width:30px;height:30px;border-radius:7px;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin:12px 0 0;padding:0;list-style:none;font-size:15px}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend i{width:12px;height:12px;border-radius:3px;display:block}
+.legend b{font-size:18px}
+.top .b-ok{background:#5fcf8f}.top .b-d15{background:#f2b252}.top .b-d19{background:#86aefc}.top .b-later{background:#aca59f}
+.secs{background:var(--bg);border-bottom:1px solid var(--line);padding-inline:max(5vw,16px)}
+.secs .wrap{display:flex;gap:4px;overflow-x:auto}
+.secs a{flex:none;padding:14px 12px;color:var(--mut);text-decoration:none;font-size:15px;border-bottom:2px solid transparent}
+.secs a:hover{color:var(--ink);border-color:var(--acc)}
+@media(min-width:900px){.secs{position:sticky;top:0;z-index:5}}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.2;margin:0 0 10px;text-wrap:balance}
+h3{font-size:21px;margin:44px 0 18px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+h3 small{font-weight:400;font-size:15px;color:var(--mut)}
+.intro{color:var(--mut);max-width:72ch;margin:0}
+.alt{background:var(--soft)}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;white-space:nowrap;background:color-mix(in srgb,currentColor 14%,transparent)}
+.s-ok{color:var(--ok)}.s-d15{color:var(--d15)}.s-d19{color:var(--d19)}.s-later{color:var(--later)}
+.b-ok{background:var(--ok)}.b-d15{background:var(--d15)}.b-d19{background:var(--d19)}.b-later{background:var(--later)}
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 24px}
+@media(max-width:940px){.phones{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.phones{grid-template-columns:minmax(0,1fr)}}
+.shot{margin:0;display:flex;flex-direction:column;align-items:center;gap:16px}
+.shot figcaption{width:100%;max-width:300px}
+figcaption h4{margin:0 0 4px;font-size:17px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.who{color:var(--mut);font-size:14px;margin:0}
+figcaption ul{margin:8px 0 0;padding-inline-start:18px;font-size:14px}
+.wide{margin:0}
+.wide figcaption{margin-top:14px;max-width:80ch}
+.scroll{overflow-x:auto;padding-bottom:8px}
+/* phone mock-up: always the light app */
+.phone{width:272px;padding:9px;border-radius:40px;background:#17191b;box-shadow:inset 0 0 0 1px #33373b,0 18px 34px -20px rgba(0,0,0,.5)}
+.scr{height:540px;border-radius:32px;overflow:hidden;background:#faf7f0;color:#1c1917;display:flex;flex-direction:column;font:13px/1.45 "IBM Plex Sans Arabic","Geist",sans-serif}
+.scr[dir=ltr]{font-family:"Geist","IBM Plex Sans Arabic",sans-serif}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:12px 22px 6px;font:600 13px "Geist",sans-serif;direction:ltr}
+.sb svg{fill:currentColor}
+.ah{display:flex;align-items:center;gap:8px;padding:8px 14px 10px;background:#fff;border-bottom:1px solid #e7e5e4;font-weight:600;color:#78350f}
+.ah svg{width:18px;height:18px}
+.ah em{margin-inline-start:auto;font-style:normal;font-weight:500;font-size:13px;color:#57534e;border:1px solid #d6d3d1;border-radius:999px;padding:0 9px}
+.pad{padding:12px 14px;display:flex;flex-direction:column;gap:9px;flex:1;overflow:hidden}
+h5{margin:0;font-size:17px}
+.sub{margin:-4px 0 0;color:#57534e}
+.samp{background:#fffbeb;border:1px solid #fde68a;color:#78350f;border-radius:10px;padding:6px 10px}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pc{background:#fff;border:1px solid #e7e5e4;border-radius:12px;overflow:hidden}
+.pc .pic{height:70px}
+.pc b{display:block;padding:5px 8px 0;font-size:13px}
+.pc small{display:block;padding:0 8px 6px;color:#78716c;font-size:13px}
+.pic{border-radius:12px;overflow:hidden}
+.pic svg{width:100%;height:100%;display:block}
+.back{color:#92400e}
+.badge{align-self:flex-start;background:#f5f5f4;color:#78716c;border-radius:999px;padding:0 9px}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}
+.dl dt{color:#78716c}.dl dd{margin:0}
+.btn{display:block;text-align:center;border-radius:10px;padding:9px 12px;background:#92400e;color:#fff;font-weight:600}
+.btn.dis{opacity:.5}
+.btn.ghost{background:#fff;color:#92400e;border:1px solid #d6d3d1}
+.btn.sm{padding:5px 10px;display:inline-block}
+.note{color:#78716c;margin:0}
+.opt{background:#fff;border:1.5px solid #e7e5e4;border-radius:12px;padding:8px 11px;display:grid;grid-template-columns:1fr auto;gap:0 8px}
+.opt.on{border-color:#d97706;background:#fffbeb}
+.opt span{font:700 15px "Geist",sans-serif;color:#92400e;white-space:nowrap}
+.opt small{grid-column:1/3;color:#57534e;font-size:13px}
+.fld{display:flex;flex-direction:column;gap:2px;color:#57534e}
+.fld span{background:#fff;border:1px solid #d6d3d1;border-radius:9px;padding:6px 10px;color:#1c1917}
+.fld .ph{color:#a8a29e}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid #d6d3d1;border-radius:10px;overflow:hidden;background:#fff}
+.seg span{text-align:center;padding:7px 4px}
+.seg .on{background:#fef3c7;color:#78350f;font-weight:600}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cert{background:#fff;border:2px solid #d97706;outline:6px solid #fef3c7;outline-offset:-10px;border-radius:14px;padding:18px 16px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.cert small{color:#92400e;font-weight:600;font-size:13px}
+.cert h5{font-size:22px}
+.cert p{margin:0;color:#44403c}
+.cert .pic{width:120px;height:90px}
+.cert em{font-style:normal;color:#78716c;font-size:13px}
+.bh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pill{border-radius:999px;padding:1px 10px;font-weight:600;font-size:13px;background:#dcfce7;color:#166534;white-space:nowrap}
+.harv{background:#14532d;color:#ecfdf5;border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px}
+.harv b{font-size:15px}
+.harv span{color:#bbf7d0}
+.harv .btn{grid-row:1/3;grid-column:2;background:#f2c46d;color:#3d1d0c}
+.post{background:#fff;border:1px solid #e7e5e4;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:5px}
+.post .pic{height:92px}
+.post p{margin:0}
+.post .by{color:#78716c}
+.sel{background:#fff;border:1px solid #d6d3d1;border-radius:10px;padding:8px 10px}
+.cam{height:118px;border:2px dashed #d6d3d1;border-radius:12px;display:grid;place-items:center;align-content:center;gap:4px;color:#78716c;background:#fff}
+.cam svg{width:30px;height:30px}
+.ta{background:#fff;border:1px solid #d6d3d1;border-radius:10px;padding:8px 10px;min-height:58px}
+.list{list-style:none;margin:0;padding:0;border:1px solid #e7e5e4;border-radius:10px;background:#fff}
+.list li{display:flex;justify-content:space-between;padding:5px 10px;border-top:1px solid #f0eeea}
+.list li:first-child{border-top:0}
+.tb{display:flex;justify-content:space-around;background:#fff;border-top:1px solid #e7e5e4;padding:9px 6px 16px;color:#78716c}
+.tb .on{color:#92400e;font-weight:600}
+/* browser mock-up */
+.win{min-width:880px;border-radius:12px;overflow:hidden;background:#fff;color:#1c1917;box-shadow:0 0 0 1px #d6d3d1,0 20px 40px -26px rgba(0,0,0,.4);font:13px/1.45 "IBM Plex Sans Arabic","Geist",sans-serif}
+.win[dir=ltr]{font-family:"Geist","IBM Plex Sans Arabic",sans-serif}
+.bar{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#f1efe9;border-bottom:1px solid #e7e5e4;direction:ltr}
+.bar i{width:10px;height:10px;border-radius:50%;background:#d6d3d1}
+.url{margin-left:14px;width:min(420px,60%);background:#fff;border-radius:6px;padding:3px 10px;color:#57534e;font:13px "Geist",sans-serif}
+.dash{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:440px}
+.side{background:#3d1d0c;color:#f0dcc4;padding:14px 10px;display:flex;flex-direction:column;gap:3px}
+.side b{color:#fff;padding:2px 8px 12px;display:flex;gap:8px;align-items:center}
+.side b svg{width:18px;height:18px;color:#f2c46d}
+.side span{padding:7px 10px;border-radius:8px}
+.side .on{background:rgba(255,255,255,.13);color:#fff}
+.dm{padding:16px 18px;background:#faf7f0;display:flex;flex-direction:column;gap:14px}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dh h5{font-size:18px}
+.dh span{color:#78716c}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.k{background:#fff;border:1px solid #e7e5e4;border-radius:12px;padding:10px 12px}
+.k span{color:#57534e;display:block}
+.k b{font:700 24px/1.25 "Geist",sans-serif;color:#92400e}
+.k small{display:block;color:#78716c;font-size:13px}
+.g2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}
+.pan{background:#fff;border:1px solid #e7e5e4;border-radius:12px;padding:12px}
+.pan>b{display:block;margin-bottom:8px}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-weight:600;color:#57534e;text-align:start;padding:7px 8px;border-bottom:1px solid #e7e5e4}
+.tbl td{padding:7px 8px;border-bottom:1px solid #f0eeea}
+.ok{color:#166534;font-weight:600}
+.wait{color:#b45309;font-weight:600}
+.conf{border-radius:8px;padding:3px 9px;background:#92400e;color:#fff;font-weight:600;white-space:nowrap}
+.add{border-radius:9px;padding:6px 12px;background:#92400e;color:#fff;font-weight:600}
+.bars{display:flex;flex-direction:column;gap:10px}
+.bars div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}
+.bars i{grid-column:1/3;display:block;height:14px;border-radius:7px}
+.bars b{font:700 14px "Geist",sans-serif;white-space:nowrap}
+.plate{border:1.5px solid #e7e5e4;border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.plate svg{width:120px;height:120px}
+/* route */
+.route{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
+.route li{position:relative;text-align:center;padding:0 8px}
+.route li::after{content:"";position:absolute;top:21px;inset-inline-start:50%;width:100%;height:4px;background:var(--acc)}
+.route li:last-child::after{display:none}
+.route .n{position:relative;z-index:1;width:46px;height:46px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:var(--band);color:#fff;font-weight:700;font-size:18px;box-shadow:0 0 0 5px var(--soft)}
+.route b{display:block;font-size:16px;line-height:1.35}
+.route span{display:block;color:var(--mut);font-size:14px;margin-top:4px}
+@media(max-width:900px){.route{grid-template-columns:minmax(0,1fr)}.route li{text-align:start;padding:0 0 22px;padding-inline-start:64px}.route .n{position:absolute;inset-inline-start:0;top:0;margin:0}.route li::after{top:46px;inset-inline-start:21px;width:4px;height:calc(100% - 46px)}}
+/* tables */
+.tw{overflow-x:auto;margin-top:22px}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+.t th{text-align:start;font-weight:600;color:var(--mut);padding:10px;border-bottom:2px solid var(--line)}
+.t td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.t td small{display:block;color:var(--mut);font-size:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px;margin-top:22px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.rules{margin:0;padding-inline-start:20px}
+.rules li{margin-bottom:8px}
+.dates{list-style:none;margin:0;padding:0}
+.dates li{display:grid;grid-template-columns:7em minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.dates b{font-size:19px;white-space:nowrap}
+.dates .gate b{color:var(--d15)}
+.dates .key b{color:var(--acc)}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+footer a{color:var(--acc)}
+@media(max-width:600px){table.t{font-size:13px}.t th,.t td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);flex:none}.stack td>div{text-align:end}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe8f6"/><stop offset="1" stop-color="#f7ead0"/></linearGradient>
+  </defs>
+</svg>
+<div id="app"><p style="padding:24px">Loading the plan…</p></div>
+<script>
+{
+const KEY = "alp-plan-lang";
+let L = "ar";
+const T = (a, e) => (L === "ar" ? a : e);
+
+const PALM = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 30c0-7 .5-12 0-17"/><path d="M16 13c-2-4-6-6-11-5 3 1 5 3 6 6"/><path d="M16 13c2-4 6-6 11-5-3 1-5 3-6 6"/><path d="M16 13c-1-4-1-8 2-11 0 3 1 5 3 7"/><path d="M16 13c-4-2-8-1-11 3 3-1 6-1 8 0"/><path d="M16 13c4-2 8-1 11 3-3-1-6-1-8 0"/></svg>';
+const SIGNAL = '<svg width="44" height="12" viewBox="0 0 44 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="21" y="1" width="19" height="10" rx="3" fill="none" stroke="currentColor"/><rect x="23" y="3" width="13" height="6" rx="1.5"/><rect x="41" y="4" width="2" height="4" rx="1"/></svg>';
+const CAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+// A drawn palm with its date bunches, used wherever a palm photo will go.
+const PIC = '<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="120" height="90" fill="url(#sky)"/><path d="M0 74C30 68 60 79 120 70V90H0Z" fill="#e2c595"/><path d="M58 77C59 61 60 47 61 34" stroke="#7a4a24" stroke-width="5" stroke-linecap="round" fill="none"/><g fill="none" stroke="#2f7d3c" stroke-width="3.2" stroke-linecap="round"><path d="M61 34C50 26 38 26 28 32"/><path d="M61 34C72 26 84 26 94 32"/><path d="M61 34C56 22 50 16 42 14"/><path d="M61 34C66 22 72 16 80 14"/><path d="M61 34C52 34 44 40 38 48"/><path d="M61 34C70 34 78 40 84 48"/></g><circle cx="56" cy="41" r="3.2" fill="#c47f17"/><circle cx="66" cy="41" r="3.2" fill="#c47f17"/><circle cx="61" cy="44" r="3.2" fill="#a8650f"/></svg>';
+
+const STATUS = {
+  ok: () => T("مبنية", "Built"),
+  d15: () => T("قبل 15 ديسمبر", "By 15 Dec"),
+  d19: () => T("قبل 19 ديسمبر", "By 19 Dec"),
+  later: () => T("بعد التسليم", "After submission"),
+};
+const chip = (s) => `<span class="chip s-${s}">${STATUS[s]()}</span>`;
+
+// Sample palms, the same six as in the app today.
+const PALMS = () => [
+  [T("خلاص", "Khalas"), 1], [T("لولو", "Lulu"), 2], [T("خنيزي", "Khenaizi"), 3],
+  [T("فرض", "Fard"), 4], [T("برحي", "Barhi"), 5], [T("دباس", "Dabbas"), 6],
+];
+const palmName = (p) => `${p[0]} · ${T("نخلة", "Palm")} ${p[1]}`;
+
+// A QR-style pattern for the plate drawing (not a working code).
+function qr() {
+  let s = 7;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const n = 21, cells = [];
+  const finder = (x, y) => x < 7 && y < 7;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const inFinder = finder(x, y) || finder(n - 1 - x, y) || finder(x, n - 1 - y);
+    if (!inFinder && rnd() > 0.52) cells.push(`<rect x="${x}" y="${y}" width="1" height="1"/>`);
+  }
+  const eye = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`;
+  return `<svg viewBox="-1 -1 23 23" aria-hidden="true"><rect x="-1" y="-1" width="23" height="23" fill="#fff"/><g fill="#1c1917">${cells.join("")}${eye(0, 0)}${eye(14, 0)}${eye(0, 14)}</g></svg>`;
+}
+
+const dir = () => (L === "ar" ? "rtl" : "ltr");
+const phone = (inner) => `<div class="phone"><div class="scr" dir="${dir()}"><div class="sb"><span>7:05</span>${SIGNAL}</div>${inner}</div></div>`;
+const appHead = (extra) => `<div class="ah">${PALM}<span>${T("تبنَّ نخلة في ليوا", "Adopt a Liwa Palm")}</span><em>${extra || T("EN", "عربي")}</em></div>`;
+
+function screens() {
+  const palms = PALMS();
+  return [
+    {
+      status: "ok",
+      title: T("صفحة المزرعة وكتالوج النخيل", "Farm page and palm catalogue"),
+      who: T("للزائر: أول ما يراه بعد مسح الرمز", "For visitors: the first thing they see after scanning"),
+      points: [
+        T("مبنية وشغالة بالعربي والإنجليزي", "Built and working in Arabic and English"),
+        T("6 نخلات بمحتوى تجريبي، والحقيقية بعد زيارة المزرعة", "6 palms with sample content; real ones after the farm visit"),
+      ],
+      body: appHead() + `<div class="pad">
+        <h5 style="font-size:20px">${T("تبنَّ نخلة في ليوا", "Adopt a Liwa Palm")}</h5>
+        <p class="sub">${T("تبنَّ نخلة باسمها في مزرعة عائلية، وتابعها حتى حصاد يوليو.", "Adopt a named palm on a family farm and follow it to the July harvest.")}</p>
+        <div class="samp">${T("محتوى تجريبي: النخيل الحقيقية بعد زيارة المزرعة.", "Sample content: real palms after the farm visit.")}</div>
+        <div class="pgrid">${palms.slice(0, 4).map((p) => `<div class="pc"><div class="pic">${PIC}</div><b>${palmName(p)}</b><small>${T("تجريبي", "Sample")}</small></div>`).join("")}</div>
+      </div>`,
+    },
+    {
+      status: "ok",
+      title: T("صفحة النخلة", "Palm page"),
+      who: T("للزائر: صنف النخلة وقصتها وراعيها", "For visitors: the palm's variety, story and keeper"),
+      points: [
+        T("مبنية وشغالة، ولكل نخلة رابط خاص يفتحه رمزها", "Built and working; each palm has its own link that its code opens"),
+        T("زر التبنّي يفتح بعد زيارة المزرعة", "The Adopt button opens after the farm visit"),
+      ],
+      body: appHead() + `<div class="pad">
+        <span class="back">${T("كل النخيل", "All palms")}</span>
+        <div class="pic" style="height:140px">${PIC}</div>
+        <span class="badge">${T("تجريبي", "Sample")}</span>
+        <h5>${palmName(palms[0])}</h5>
+        <p style="margin:0">${T("تمر ذهبي طري بطعم الكراميل، من أشهر الأصناف في الإمارات.", "Soft golden dates with a caramel taste, among the best-known in the UAE.")}</p>
+        <dl class="dl"><dt>${T("المزرعة", "Farm")}</dt><dd>${T("مزرعة عائلية تجريبية، ليوا", "Sample family farm, Liwa")}</dd><dt>${T("راعي النخلة", "Palm keeper")}</dt><dd>${T("يُختار مع العائلة", "Chosen with the family")}</dd></dl>
+        <span class="btn dis">${T("تبنَّ هذه النخلة", "Adopt this palm")}</span>
+      </div>`,
+    },
+    {
+      status: "d15",
+      title: T("طلب التبنّي", "Adoption request"),
+      who: T("للزائر: خطة وبيانات وطريقة دفع، بلا حساب", "For visitors: a plan, contact details and how to pay, no account"),
+      points: [
+        T("الأسعار تُحدَّد مع العائلة يوم 8 ديسمبر", "Prices are set with the family on 8 Dec"),
+        T("الدفع عبر رابط المزرعة أو نقدًا في الركن، ولا نستلم أي مبلغ", "Payment by the farm's link or cash at the stand; we take no money"),
+      ],
+      body: appHead() + `<div class="pad">
+        <h5>${T("تبنَّ", "Adopt")} ${palmName(palms[0])}</h5>
+        <div class="opt on"><b>${T("خطة الموسم", "Season plan")}</b><span>300 ${T("درهم", "AED")}</span><small>${T("5 كغ من تمر نخلتك، وتحديثات، ودعوة للحصاد", "5 kg of your palm's dates, updates, a harvest invite")}</small></div>
+        <div class="opt"><b>${T("خطة السنة", "Year plan")}</b><span>550 ${T("درهم", "AED")}</span><small>${T("10 كغ على دفعتين، وتحديثات، ودعوة للحصاد", "10 kg in two deliveries, updates, a harvest invite")}</small></div>
+        <label class="fld">${T("الاسم", "Name")}<span>${T("سارة م.", "Sara M.")}</span></label>
+        <label class="fld">${T("رقم الهاتف", "Phone")}<span class="ph" dir="ltr">05x xxx xxxx</span></label>
+        <div class="seg"><span class="on">${T("رابط المزرعة", "Farm's link")}</span><span>${T("نقدًا في الركن", "Cash at the stand")}</span></div>
+        <span class="btn">${T("أرسل طلب التبنّي", "Send adoption request")}</span>
+        <p class="note">${T("أسعار تجريبية. المال يذهب للمزرعة مباشرة.", "Sample prices. The money goes straight to the farm.")}</p>
+      </div>`,
+    },
+    {
+      status: "d15",
+      title: T("شهادة التبنّي", "Adoption certificate"),
+      who: T("للزائر: تصله بعد أن تؤكد العائلة الدفع", "For visitors: sent once the family confirms payment"),
+      points: [
+        T("صفحة يشاركها الزائر مع أهله وأصحابه", "A page visitors share with family and friends"),
+        T("كل مشاركة تعرّف ناسًا جددًا على المزرعة", "Every share introduces new people to the farm"),
+      ],
+      body: appHead() + `<div class="pad" style="justify-content:center">
+        <div class="cert"><small>${T("شهادة تبنّي", "Certificate of adoption")}</small><h5>${T("سارة م.", "Sara M.")}</h5>
+          <p>${T("تبنّت نخلة خلاص رقم 1 في مزرعة عائلية في ليوا", "adopted Khalas palm no. 1 on a family farm in Liwa")}</p>
+          <div class="pic">${PIC}</div><em>${T("موسم 2026 و2027 · شهادة رقم 0001", "Season 2026–27 · Certificate 0001")}</em></div>
+        <div class="row2"><span class="btn">${T("شارك", "Share")}</span><span class="btn ghost">${T("صفحة نخلتي", "My palm")}</span></div>
+      </div>`,
+    },
+    {
+      status: "d15",
+      title: T("نخلتي: التحديثات والحصاد", "My palm: updates and harvest"),
+      who: T("للمتبنّي: ماذا يحدث لنخلته خلال السنة", "For adopters: what happens to their palm through the year"),
+      points: [
+        T("صور ونصوص من راعي النخلة", "Photos and notes from the palm keeper"),
+        T("التسجيل لحصاد يوليو قبل 19 ديسمبر", "July harvest sign-up by 19 Dec"),
+      ],
+      body: appHead() + `<div class="pad">
+        <div class="bh"><h5>${T("نخلتي: خلاص 1", "My palm: Khalas 1")}</h5><span class="pill">${T("متبنّاة", "Adopted")}</span></div>
+        <div class="harv"><b>${T("حصاد يوليو", "July harvest")}</b><span>${T("بعد نحو 7 أشهر", "In about 7 months")}</span><span class="btn sm">${T("سجّل", "Sign up")}</span></div>
+        <div class="post"><div class="pic">${PIC}</div><p class="by"><b>${T("راعي النخلة", "Palm keeper")}</b> · ${T("14 ديسمبر", "14 Dec")}</p><p>${T("نظّفنا نخلتك من السعف اليابس، وجهّزناها لموسم التلقيح في فبراير.", "We cleared your palm's dry fronds and got it ready for pollination in February.")}</p></div>
+        <div class="post"><p class="by"><b>${T("راعي النخلة", "Palm keeper")}</b> · ${T("12 ديسمبر", "12 Dec")}</p><p>${T("علّقنا لوحة باسمك على النخلة.", "We hung a plate with your name on the palm.")}</p></div>
+      </div>`,
+    },
+    {
+      status: "d15",
+      title: T("شاشة الراعي", "Keeper screen"),
+      who: T("للراعي من شباب العائلة: تحديث في دقيقة", "For the young family keeper: an update in a minute"),
+      points: [
+        T("صورة ونص من الموبايل لنخلة واحدة أو أكثر", "A photo and a note from the phone, for one palm or more"),
+        T("يظهر في صفحة النخلة ويصل لمن تبنّاها", "Shows on the palm page and reaches its adopter"),
+      ],
+      body: appHead(T("الراعي", "Keeper")) + `<div class="pad">
+        <h5>${T("تحديث جديد", "New update")}</h5>
+        <div class="sel">${T("النخلة", "Palm")}: ${palmName(palms[0])}</div>
+        <div class="cam">${CAMERA}<span>${T("التقط صورة", "Take a photo")}</span></div>
+        <div class="ta">${T("سقينا النخلة اليوم، وكل شيء تمام.", "We watered the palm today, and all is well.")}</div>
+        <span class="btn">${T("انشر التحديث", "Post update")}</span>
+        <b>${T("آخر تحديثاتك", "Your recent updates")}</b>
+        <ul class="list"><li>${palmName(palms[0])}<span>${T("14 ديسمبر", "14 Dec")}</span></li><li>${palmName(palms[1])}<span>${T("13 ديسمبر", "13 Dec")}</span></li></ul>
+      </div>`,
+    },
+  ];
+}
+
+const win = (path, nav, on, main) => `<div class="win" dir="${dir()}"><div class="bar"><i></i><i></i><i></i><span class="url">adopt-a-liwa-palm.vercel.app/${L}/${path}</span></div><div class="dash"><aside class="side"><b>${PALM}${T("تبنَّ نخلة", "Adopt a Palm")}</b>${nav.map((n, i) => `<span class="${i === on ? "on" : ""}">${n}</span>`).join("")}</aside><div class="dm">${main}</div></div></div>`;
+
+function family() {
+  const p = PALMS();
+  const rows = [
+    [T("سارة م.", "Sara M."), palmName(p[0]), T("الموسم", "Season"), T("رابط", "Link"), true],
+    ["Daniel K.", palmName(p[1]), T("السنة", "Year"), T("نقدًا", "Cash"), false],
+    [T("خالد ع.", "Khalid A."), palmName(p[2]), T("الموسم", "Season"), T("رابط", "Link"), false],
+    ["Priya S.", palmName(p[4]), T("الموسم", "Season"), T("رابط", "Link"), true],
+  ];
+  return win("family", [T("الطلبات", "Requests"), T("النخيل", "Palms"), T("التحديثات", "Updates"), T("الحصاد", "Harvest")], 0, `
+    <div class="dh"><h5>${T("لوحة العائلة", "Family dashboard")}</h5><span>${T("عطلة افتتاح المهرجان، 11 إلى 13 ديسمبر", "Festival opening weekend, 11 to 13 Dec")}</span></div>
+    <div class="kpis">
+      <div class="k"><span>${T("تبنّيات مؤكدة", "Confirmed adoptions")}</span><b>7</b><small>${T("من 30 نخلة", "of 30 palms")}</small></div>
+      <div class="k"><span>${T("بانتظار الدفع", "Awaiting payment")}</span><b style="color:#b45309">2</b><small>${T("أكّدها بعد الاستلام", "confirm once received")}</small></div>
+      <div class="k"><span>${T("وصل للعائلة", "Paid to the family")}</span><b>2,100</b><small>${T("درهم", "AED")}</small></div>
+      <div class="k"><span>${T("قيمة نفس التمر بالجملة", "Same dates at bulk price")}</span><b style="color:#57534e">210</b><small>${T("درهم: 35 كغ × 6 دراهم", "AED: 35 kg × AED 6")}</small></div>
+    </div>
+    <div class="g2">
+      <div class="pan"><b>${T("طلبات التبنّي", "Adoption requests")}</b><table class="tbl"><thead><tr><th>${T("الزائر", "Visitor")}</th><th>${T("النخلة", "Palm")}</th><th>${T("الخطة", "Plan")}</th><th>${T("الدفع", "Payment")}</th><th>${T("الحالة", "Status")}</th></tr></thead><tbody>
+        ${rows.map((r) => `<tr><td><bdi>${r[0]}</bdi></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4] ? `<span class="ok">${T("مؤكد ✓", "Confirmed ✓")}</span>` : `<span class="conf">${T("أكّد الدفع", "Confirm payment")}</span>`}</td></tr>`).join("")}
+      </tbody></table></div>
+      <div class="pan"><b>${T("ما وصل للعائلة مقابل البيع بالجملة", "Paid to the family against selling in bulk")}</b><div class="bars">
+        <div><span>${T("من التبنّي", "From adoption")}</span><b>2,100 ${T("درهم", "AED")}</b><i style="width:100%;background:#92400e"></i></div>
+        <div><span>${T("نفس التمر بالجملة", "Same dates in bulk")}</span><b>210 ${T("درهم", "AED")}</b><i style="width:10%;background:#d6d3d1"></i></div>
+      </div><p class="note" style="margin-top:10px">${T("نحو 10 أضعاف لنفس الكمية من التمر.", "About 10 times as much for the same dates.")}</p></div>
+    </div>`);
+}
+
+function admin() {
+  const p = PALMS();
+  const state = [[T("متبنّاة", "Adopted"), "ok", true], [T("محجوزة", "Reserved"), "wait", true], [T("متاحة", "Available"), "", true], [T("متاحة", "Available"), "", false], [T("متبنّاة", "Adopted"), "ok", true], [T("متاحة", "Available"), "", true]];
+  return win("admin", [T("النخيل", "Palms"), T("الخطط والأسعار", "Plans and prices"), T("رموز QR", "QR codes"), T("الحسابات", "Accounts")], 0, `
+    <div class="dh"><h5>${T("النخيل", "Palms")}</h5><span class="add">${T("+ نخلة جديدة", "+ New palm")}</span></div>
+    <div class="g2">
+      <div class="pan"><table class="tbl"><thead><tr><th>#</th><th>${T("الصنف", "Variety")}</th><th>${T("الحالة", "Status")}</th><th>${T("الصورة", "Photo")}</th><th>${T("لوحة QR", "QR plate")}</th></tr></thead><tbody>
+        ${p.map((x, i) => `<tr><td>${x[1]}</td><td>${x[0]}</td><td class="${state[i][1]}">${state[i][0]}</td><td class="ok">✓</td><td>${state[i][2] ? T("مطبوعة", "Printed") : "—"}</td></tr>`).join("")}
+      </tbody></table></div>
+      <div class="pan"><b>${T("لوحة QR للطباعة", "QR plate to print")}</b><div class="plate">${qr()}<b>${palmName(p[0])}</b><span>${T("امسح الرمز لتتبنّى هذه النخلة", "Scan to adopt this palm")}</span><span class="add">${T("اطبع كل اللوحات", "Print all plates")}</span></div></div>
+    </div>`);
+}
+
+const FEATURES = () => [
+  ["ok", T("صفحة المزرعة", "Farm page"), T("قصة العائلة وصور المزرعة ومكانها", "The family's story, farm photos and location"), T("الزائر", "Visitor"), T("بمحتوى تجريبي حتى زيارة المزرعة", "Sample content until the farm visit")],
+  ["ok", T("صفحات النخيل", "Palm pages"), T("لكل نخلة صورة وصنف وقصة واسم الراعي", "Each palm's photo, variety, story and keeper"), T("الزائر", "Visitor"), T("6 نخلات تجريبية اليوم", "6 sample palms today")],
+  ["ok", T("واجهة بلغتين", "Two-language interface"), T("الإنجليزية للتحكيم والعربية للزوار", "English for judging, Arabic for visitors"), T("كل الواجهات", "All screens"), ""],
+  ["d15", T("رمز QR لكل نخلة", "A QR code per palm"), T("لوحة تُطبع وتُعلّق على النخلة أو في الركن", "A plate printed for the palm or the stand"), T("الإدارة", "Team"), T("نطبعها قبل 11 ديسمبر", "Printed before 11 Dec")],
+  ["d15", T("التبنّي والحجز", "Adoption and reservation"), T("اختيار خطة ونموذج بيانات الزائر، بلا حساب", "Pick a plan and fill a short form, no account"), T("الزائر", "Visitor"), ""],
+  ["d15", T("الدفع للمزرعة", "Paying the farm"), T("رابط دفع المزرعة أو نقدًا في الركن، والعائلة تؤكد", "The farm's payment link or cash at the stand; the family confirms"), T("الزائر والعائلة", "Visitor and family"), T("لا نستلم أي مبلغ", "We never hold money")],
+  ["d15", T("شهادة تبنٍّ رقمية", "Digital adoption certificate"), T("صفحة أو صورة يشاركها الزائر", "A page or image the visitor shares"), T("الزائر", "Visitor"), ""],
+  ["d15", T("تحديثات الراعي", "Keeper updates"), T("صورة ونص من الموبايل تظهر في صفحة النخلة", "A photo and note from the phone, shown on the palm page"), T("الراعي", "Keeper"), ""],
+  ["d15", T("لوحة العائلة", "Family dashboard"), T("الطلبات والتأكيدات والمبالغ المستلمة", "Requests, confirmations and money received"), T("العائلة", "Family"), ""],
+  ["d15", T("إدارة النخيل والخطط", "Palms and plans admin"), T("إضافة النخيل والصور والأسعار وطباعة الرموز", "Add palms, photos and prices; print the codes"), T("الإدارة", "Team"), T("بالبداية من لوحة Supabase", "At first in the Supabase dashboard")],
+  ["d19", T("إرسال التحديثات للمتبنّين", "Sending updates to adopters"), T("بريد أو رسالة واتساب برابط التحديث", "An email or WhatsApp message with a link to the update"), T("الرسائل", "Messages"), ""],
+  ["d19", T("حاسبة الدخل مقابل الجملة", "Income against bulk"), T("دخل العائلة مقابل قيمة التمر نفسه بالجملة (نحو 6 دراهم للكيلو)", "The family's income against the bulk value of the same dates (about AED 6 per kg)"), T("لوحة العائلة", "Family dashboard"), T("دليلنا الأساسي", "Our main proof")],
+  ["d19", T("التسجيل لحصاد يوليو", "July harvest sign-up"), T("المتبنّي يسجّل رغبته في العودة", "Adopters sign up to come back"), T("الزائر", "Visitor"), ""],
+  ["d19", T("ملف الإثبات", "Proof pack"), T("الأرقام واللقطات وشهادات الزوار والعائلة", "Numbers, screenshots and testimony from visitors and the family"), T("القائد", "Lead"), ""],
+  ["later", T("أكثر من مزرعة", "More than one farm"), T("منصة تجمع عدة عائلات", "A platform for several families"), T("الكل", "All"), ""],
+  ["later", T("التبنّي كهدية", "Adoption as a gift"), T("الزائر يهدي نخلة لشخص آخر", "A visitor gives a palm to someone else"), T("الزائر", "Visitor"), ""],
+];
+
+const SPECS = () => [
+  [T("التطبيق", "App"), T("Next.js 16، تطبيق ويب للموبايل يفتح من رمز QR، عربي من اليمين لليسار وإنجليزي", "Next.js 16, a mobile web app opened from a QR code, Arabic right to left and English"), "ok"],
+  [T("قاعدة البيانات", "Database"), T("Supabase (Postgres)، 7 جداول: الزائر يقرأ الكتالوج ويرسل طلبًا فقط، والعائلة والفريق يرون الطلبات ويؤكدون الدفع", "Supabase (Postgres), 7 tables: visitors read the catalogue and send requests only; the family and team see requests and confirm payments"), "ok", T("مكتوبة ومجرّبة، وتُربط عند فتح المشروع", "Written and tested; connected when the project is opened")],
+  [T("الصور", "Photos"), T("Supabase Storage، ونصغّر الصور قبل الرفع حتى تفتح بسرعة في المهرجان", "Supabase Storage; photos are shrunk before upload so they open fast at the festival"), "d15"],
+  [T("رموز QR", "QR codes"), T("مكتبة qrcode، وكل رمز يفتح صفحة نخلة واحدة", "The qrcode library; each code opens one palm page"), "d15"],
+  [T("الدفع", "Payment"), T("رابط دفع المزرعة أو نقدًا في الركن، فلا نبني نظام دفع", "The farm's payment link or cash at the stand, so we build no payment system"), "d15"],
+  [T("الرسائل", "Messages"), T("بريد إلكتروني (مثل Resend) أو رابط واتساب جاهز", "Email (such as Resend) or a ready WhatsApp link"), "d19"],
+  [T("الاستضافة", "Hosting"), T("Vercel برابط يفتح على أي موبايل", "Vercel, with a link that opens on any phone"), "d15"],
+  [T("الخصوصية", "Privacy"), T("بيانات الزائر لا يراها إلا العائلة والفريق، والمفاتيح السرية خارج المستودع العام", "Only the family and the team see visitor details; secret keys stay out of the public repository"), "ok"],
+];
+
+const DATES = () => [
+  [T("8 ديسمبر", "8 Dec"), T("زيارة المزرعة: نختار 10 إلى 30 نخلة ونصوّرها، ونختار الراعي، ونتفق على الأسعار وطريقة الدفع", "Farm visit: pick and photograph 10 to 30 palms, choose the keeper, agree prices and payment")],
+  [T("9 ديسمبر", "9 Dec"), T("النخيل الحقيقية في التطبيق، والتبنّي من البداية للنهاية، وطباعة لوحات QR", "Real palms in the app, adoption end to end, and printed QR plates")],
+  [T("10 ديسمبر", "10 Dec"), T("التشيك إن 2: رابط المستودع، والخطة بالإنجليزي، ورابط الكتالوج الشغال", "Check-in 2: repository link, the plan in English, and the live catalogue link")],
+  [T("11 إلى 13", "11 to 13"), T("عطلة افتتاح المهرجان: الركن يعمل، والزوار يمسحون الرموز ويتبنّون", "Festival opening weekend: the stand is open, visitors scan and adopt"), "key"],
+  [T("14 ديسمبر", "14 Dec"), T("أول تحديث من الراعي يصل للمتبنّين", "The keeper's first update reaches adopters")],
+  [T("15 ديسمبر", "15 Dec"), T("المرحلة 3، نجاح أو رسوب: نواة شغالة جرّبها شخصان حقيقيان", "Milestone 3, pass or fail: a working core tested by two real people"), "gate"],
+  [T("19 ديسمبر", "19 Dec"), T("التسليم النهائي، نجاح أو رسوب: المنتج وكل الإثبات", "Final submission, pass or fail: the product and all proof"), "gate"],
+  [T("26 ديسمبر", "26 Dec"), T("يوم العرض في ليوا إذا تأهلنا، والمهرجان مستمر حتى 2 يناير", "Demo day in Liwa if we qualify; the festival runs until 2 Jan")],
+];
+
+function render() {
+  const feats = FEATURES();
+  const order = ["ok", "d15", "d19", "later"];
+  const count = (s) => feats.filter((f) => f[0] === s).length;
+  const tally = order.map((s) => feats.filter((f) => f[0] === s).map(() => `<i class="b-${s}" title="${STATUS[s]()}"></i>`).join("")).join("");
+  const legend = order.map((s) => `<li><i class="b-${s}"></i><b>${count(s)}</b> ${STATUS[s]()}</li>`).join("");
+  const phones = screens().map((s) => `<figure class="shot">${phone(s.body)}<figcaption><h4>${s.title} ${chip(s.status)}</h4><p class="who">${s.who}</p><ul>${s.points.map((p) => `<li>${p}</li>`).join("")}</ul></figcaption></figure>`).join("");
+
+  document.title = T("خطة تبنَّ نخلة في ليوا", "Adopt a Liwa Palm plan");
+  document.getElementById("app").innerHTML = `
+  <header class="band top"><div class="wrap">
+    <div class="brand"><span>${PALM}${T("تبنَّ نخلة في ليوا", "Adopt a Liwa Palm")}</span>
+      <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="ar" aria-pressed="${L === "ar"}">عربي</button><button type="button" data-lang="en" aria-pressed="${L === "en"}">English</button></div></div>
+    <h1>${T("خطة تطبيق المسار 2: ماذا نبني، وكيف يبدو، ومتى يجهز", "Track 2 app plan: what we build, how it looks, and when it is ready")}</h1>
+    <p class="lead">${T("تطبيق ويب يفتحه الزائر من رمز QR، وشاشة للراعي، ولوحة للعائلة، ولوحة إدارة للفريق. صفحة المزرعة وكتالوج النخيل يعملان اليوم بمحتوى تجريبي، والتبنّي والدفع والشهادة والتحديثات قبل 15 ديسمبر، وأهمها جاهز قبل افتتاح المهرجان في 11 ديسمبر.", "A web app visitors open from a QR code, a keeper screen, a family dashboard and a control panel for the team. The farm page and palm catalogue work today with sample content; adoption, payment, the certificate and updates come before 15 Dec, the most important before the festival opens on 11 Dec.")}</p>
+    <div class="tally" role="img" aria-label="${T("حالة الميزات", "Feature status")}">${tally}</div>
+    <ul class="legend">${legend}</ul>
+  </div></header>
+  <nav class="secs" aria-label="${T("أقسام الخطة", "Plan sections")}"><div class="wrap">
+    <a href="#screens">${T("الواجهات", "Screens")}</a><a href="#flow">${T("كيف يشتغل", "How it works")}</a><a href="#features">${T("الميزات", "Features")}</a><a href="#tech">${T("التقنية", "Technology")}</a><a href="#work">${T("طريقة الشغل", "How we work")}</a></div></nav>
+
+  <section class="band" id="screens"><div class="wrap">
+    <h2>${T("الواجهات: تطبيق للزائر والراعي، ولوحتان للعائلة والفريق", "Screens: an app for visitors and the keeper, and panels for the family and the team")}</h2>
+    <p class="intro">${T("تطبيق الزائر يفتح من رمز QR بلا تحميل ولا حساب. الشاشات المكتوب عليها «مبنية» رسم لما يعمل اليوم، والباقي تصميم مقترح. الأسماء والأسعار والأرقام في الرسوم تجريبية.", "The visitor app opens from a QR code with no download and no account. Screens marked Built show what works today; the rest are proposed designs. Names, prices and numbers in the drawings are sample values.")}</p>
+    <h3>${T("تطبيق الموبايل", "Mobile app")} <small>${T("للزائر وراعي النخلة", "For visitors and the palm keeper")}</small></h3>
+    <div class="phones">${phones}</div>
+    <h3>${T("لوحة العائلة", "Family dashboard")} <small>${T("للعائلة صاحبة المزرعة", "For the farm family")}</small></h3>
+    <figure class="wide"><div class="scroll">${family()}</div><figcaption><h4>${T("لوحة العائلة على الويب", "The family dashboard on the web")} ${chip("d15")}</h4><p class="who">${T("تؤكد منها العائلة كل دفعة، وترى ما وصلها مقارنة بقيمة التمر نفسه بالجملة. تعمل على الموبايل أيضًا.", "Where the family confirms each payment and sees what it received against the bulk value of the same dates. It works on a phone too.")}</p></figcaption></figure>
+    <h3>${T("لوحة الإدارة", "Control panel")} <small>${T("للفريق", "For the team")}</small></h3>
+    <figure class="wide"><div class="scroll">${admin()}</div><figcaption><h4>${T("لوحة الإدارة على الويب", "The control panel on the web")} ${chip("d15")}</h4><p class="who">${T("نضيف منها النخيل وصورها والخطط والأسعار، ونطبع لوحات QR قبل المهرجان. بالبداية نضيف النخيل من لوحة Supabase نفسها، فلا يتأخر شيء.", "Where we add palms, photos, plans and prices, and print the QR plates before the festival. At first we add palms in the Supabase dashboard itself, so nothing waits on it.")}</p></figcaption></figure>
+  </div></section>
+
+  <section class="band alt" id="flow"><div class="wrap">
+    <h2>${T("كيف يشتغل: من رمز QR في المهرجان إلى حصاد يوليو", "How it works: from a QR code at the festival to the July harvest")}</h2>
+    <p class="intro">${T("الزائر لا يحتاج حسابًا، والمال يذهب منه إلى المزرعة مباشرة. التطبيق يسجّل الطلب والتأكيد فقط.", "Visitors need no account, and the money goes from them straight to the farm. The app only records the request and the confirmation.")}</p>
+    <ol class="route">${[
+      [T("يمسح الرمز", "Scan the code"), T("على النخلة أو في الركن", "On the palm or at the stand")],
+      [T("يختار نخلة", "Choose a palm"), T("ويقرأ قصتها وصنفها", "And read its story and variety")],
+      [T("يرسل الطلب", "Send a request"), T("يختار خطة، بلا حساب", "Pick a plan, no account needed")],
+      [T("يدفع للمزرعة", "Pay the farm"), T("رابطها أو نقدًا في الركن", "Its own link, or cash at the stand")],
+      [T("العائلة تؤكد", "The family confirms"), T("من لوحة العائلة", "In the family dashboard")],
+      [T("الشهادة", "The certificate"), T("رابط يشاركه الزائر", "A link the visitor shares")],
+      [T("التحديثات", "Updates"), T("صور من الراعي وتمر خلال السنة", "Keeper photos and dates through the year")],
+      [T("حصاد يوليو", "July harvest"), T("دعوة للعودة إلى ليوا", "An invitation back to Liwa")],
+    ].map((s, i) => `<li><span class="n">${i + 1}</span><b>${s[0]}</b><span>${s[1]}</span></li>`).join("")}</ol>
+  </div></section>
+
+  <section class="band" id="features"><div class="wrap">
+    <h2>${T("الميزات: 3 تعمل اليوم، و7 للنواة قبل 15 ديسمبر", "Features: 3 work today, 7 more make the core by 15 Dec")}</h2>
+    <p class="intro">${T("النواة التي تجتاز المرحلة 3 هي أول عشر ميزات في الجدول، والأهم أن تعمل قبل عطلة افتتاح المهرجان في 11 ديسمبر.", "The core that passes Milestone 3 is the first ten features below, and above all it must work before the festival's opening weekend on 11 Dec.")}</p>
+    <div class="tw"><table class="t stack"><thead><tr><th>${T("الميزة", "Feature")}</th><th>${T("لمن", "For")}</th><th>${T("الحالة", "Status")}</th><th>${T("ملاحظة", "Note")}</th></tr></thead><tbody>
+      ${feats.map((f) => `<tr><td data-l="${T("الميزة", "Feature")}"><div><b>${f[1]}</b><small>${f[2]}</small></div></td><td data-l="${T("لمن", "For")}">${f[3]}</td><td data-l="${T("الحالة", "Status")}">${chip(f[0])}</td><td data-l="${T("ملاحظة", "Note")}">${f[4]}</td></tr>`).join("")}
+    </tbody></table></div>
+  </div></section>
+
+  <section class="band alt" id="tech"><div class="wrap">
+    <h2>${T("التقنية: لا نبني نظام دفع، ولا نخزّن إلا ما نحتاجه", "Technology: no payment system, and only the data we need")}</h2>
+    <p class="intro">${T("كل شيء في مستودع adopt-a-liwa-palm. المستودع جاهز على جهازنا، ورفعه على GitHub هو الخطوة التالية.", "Everything lives in the adopt-a-liwa-palm repository. It is ready on our computer; putting it on GitHub is the next step.")}</p>
+    <div class="tw"><table class="t stack"><thead><tr><th>${T("الجزء", "Part")}</th><th>${T("الاختيار", "Choice")}</th><th>${T("الحالة", "Status")}</th></tr></thead><tbody>
+      ${SPECS().map((s) => `<tr><td data-l="${T("الجزء", "Part")}"><b>${s[0]}</b></td><td data-l="${T("الاختيار", "Choice")}"><div>${s[1]}${s[3] ? `<small>${s[3]}</small>` : ""}</div></td><td data-l="${T("الحالة", "Status")}">${chip(s[2])}</td></tr>`).join("")}
+    </tbody></table></div>
+  </div></section>
+
+  <section class="band" id="work"><div class="wrap">
+    <h2>${T("طريقة الشغل: كل ميزة لها مالك وموعد", "How we work: every feature has an owner and a date")}</h2>
+    <div class="cols">
+      <div>
+        <div class="tw" style="margin-top:0"><table class="t stack"><thead><tr><th>${T("الدور", "Role")}</th><th>${T("المسؤوليات", "Responsibilities")}</th></tr></thead><tbody>
+          ${[[T("القائد", "Lead"), T("العائلة الشريكة، والركن في المهرجان، والبيع، وجمع الإثبات، والتسليمات، والعرض", "The partner family, the festival stand, sales, collecting proof, submissions and the demo")],
+             [T("الواجهة", "Frontend"), T("صفحات المزرعة والنخيل، والتبنّي، والشهادة، ولوحة العائلة، والترجمة", "Farm and palm pages, adoption, the certificate, the family dashboard and translation")],
+             [T("الخلفية", "Backend"), T("قاعدة البيانات، وتأكيد الدفع، ورموز QR، والتحديثات والرسائل، والاستضافة", "Database, payment confirmation, QR codes, updates and messages, and hosting")],
+             [T("المحتوى والتصميم", "Content and design"), T("صور النخيل وقصصها، ولوحات QR، ومواد الركن", "Palm photos and stories, QR plates and stand materials")]].map((r) => `<tr><td data-l="${T("الدور", "Role")}"><b>${r[0]}</b></td><td data-l="${T("المسؤوليات", "Responsibilities")}">${r[1]}</td></tr>`).join("")}
+        </tbody></table></div>
+        <h3 style="margin-top:30px">${T("قواعد العمل اليومية", "Daily working rules")}</h3>
+        <ol class="rules">
+          <li>${T("كل ميزة لها مالك وموعد في خطة المشروع، ونحدّث حالتها هناك.", "Each feature has an owner and a date in the project plan, and we update its status there.")}</li>
+          <li>${T("الكود في مستودع المسار فقط، ونرفعه بخطوات صغيرة كل يوم برسالة واضحة، لأن سجل العمل قد يُراجَع.", "Code lives only in the track's repository, pushed in small daily steps with clear messages, because the history may be reviewed.")}</li>
+          <li>${T("Claude Code يكتب جزءًا من الكود، وعضو من الفريق يراجعه ويجرّبه على الموبايل قبل الرفع.", "Claude Code writes part of the code; a team member reviews it and tests it on a phone before it is pushed.")}</li>
+          <li>${T("كل رفع يُنشر على Vercel برابط تجريبي نفتحه على الموبايل.", "Each push deploys to Vercel with a preview link we open on a phone.")}</li>
+          <li>${T("المفاتيح السرية في Vercel وGitHub فقط، وكل نصوص التسليم بالإنجليزي.", "Secret keys live only in Vercel and GitHub; everything we submit is in English.")}</li>
+          <li>${T("نسجّل كل تبنٍّ وكل درهم من أول يوم في المهرجان، مع موافقة العائلة والزوار.", "We record every adoption and every dirham from the festival's first day, with the family's and visitors' consent.")}</li>
+        </ol>
+      </div>
+      <div>
+        <h3 style="margin-top:0">${T("المواعيد القادمة", "Coming dates")}</h3>
+        <ul class="dates">${DATES().map((d) => `<li class="${d[2] || ""}"><b>${d[0]}</b><span>${d[1]}</span></li>`).join("")}</ul>
+      </div>
+    </div>
+  </div></section>
+
+  <footer class="band"><div class="wrap">
+    <p>${T("هذه الخطة مبنية على خطة المسار 2 المعتمدة يوم 7 ديسمبر 2026، وعلى الكود الموجود في المستودع اليوم. الرسوم تصميم مقترح، وأسماؤها وأسعارها وأرقامها تجريبية.", "This plan builds on the Track 2 plan adopted on 7 Dec 2026 and on the code in the repository today. The drawings are proposed designs with sample names, prices and numbers.")}</p>
+    <p><a href="https://claude.ai/artifact/Rwk2HKzcdpEg6NFSpiwTmX">${T("خطة المسار 2 التفصيلية: المهام يومًا بيوم", "Detailed Track 2 plan: day-by-day tasks")}</a></p>
+  </div></footer>`;
+
+  document.documentElement.lang = L;
+  document.documentElement.dir = L === "ar" ? "rtl" : "ltr";
+  for (const b of document.querySelectorAll(".lang button")) b.addEventListener("click", () => setLang(b.dataset.lang));
+}
+
+function setLang(next) {
+  L = next === "en" ? "en" : "ar";
+  try { localStorage.setItem(KEY, L); } catch (e) { /* storage may be blocked */ }
+  if (location.hash !== "#" + L) history.replaceState(null, "", "#" + L);
+  render();
+}
+
+function pick() {
+  const h = location.hash.slice(1);
+  if (h === "ar" || h === "en") return h;
+  try { const s = localStorage.getItem(KEY); if (s === "ar" || s === "en") return s; } catch (e) { /* ignore */ }
+  return "ar";
+}
+
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if ((h === "ar" || h === "en") && h !== L) { L = h; render(); } });
+L = pick();
+render();
+}
+</script>
+</body>
+</html>

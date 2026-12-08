@@ -24,14 +24,23 @@ A visitor adopts a named palm, pays the farm directly, receives the palm's dates
 
 We build no payment system: visitors pay through the farm's own payment link or in cash, and the family confirms each payment.
 
+## Repository layout
+
+```
+src/web/       Next.js app
+src/backend/   Supabase migrations
+docs/          Project docs
+```
+
 ## How it works
 
-- **App** (`src/`): Next.js 16, English at `/en` and Arabic at `/ar`. Sample content lives in `src/data/sample.ts` until the database is connected.
-- **Database** (`supabase/migrations/`): Supabase Postgres. Visitors can read the catalogue and send an adoption request or a harvest sign-up, but can't read anyone's details. Only the family, the keeper and our team, listed in `team_members`, can see adoptions, confirm payments and post updates.
+- **App** (`src/web/`): Next.js 16, English at `/en` and Arabic at `/ar`. Sample content lives in `src/web/src/data/sample.ts` until the database is connected.
+- **Database** (`src/backend/supabase/migrations/`): Supabase Postgres. Visitors can read the catalogue and send an adoption request or a harvest sign-up, but can't read anyone's details. Only the family, the keeper and our team, listed in `team_members`, can see adoptions, confirm payments and post updates.
 
 ## Run it locally
 
 ```bash
+cd src/web
 npm install
 npm run dev
 ```
@@ -42,10 +51,10 @@ Open http://localhost:3000/en (or `/ar`).
 
 1. Create a Supabase project.
 2. In **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**. Family, keeper and team accounts are created by hand.
-3. In the **SQL editor**, run `supabase/migrations/20261207120000_init.sql`.
+3. In the **SQL editor**, run `src/backend/supabase/migrations/20261207120000_init.sql`.
 4. Create each account in **Authentication → Users**, then add its user id to `team_members` with the role `family`, `keeper` or `team`.
 5. Create a public Storage bucket called `palm-photos` for palm photos.
-6. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key.
+6. In `src/web/`, copy `.env.example` to `.env.local` and fill in the project URL and publishable key.
 
 When a visitor sends an adoption request, insert it without reading it back (no `.select()` after `.insert()`), because visitors can't read adoptions.
 
@@ -53,7 +62,7 @@ Never commit a real key: the repository is public.
 
 ## Deploy
 
-Import the repository into Vercel, add the `NEXT_PUBLIC_*` variables from `.env.example`, and deploy.
+Import the repository into Vercel, set **Root Directory** to `src/web`, add the `NEXT_PUBLIC_*` variables from `.env.example`, and deploy.
 
 ## Licence
 
