@@ -6,7 +6,7 @@ The same app as `src/web`, built with Laravel 13 and a Filament 5 admin panel. A
 
 **Public site** at `/en` (default) and `/ar` (right to left). Visitors can adopt without an account.
 
-- Home: a full-screen map of Liwa with every palm coloured by status (available, reserved, adopted, harvest time), search, status filters and a palm card; then how it works, palms to adopt, the latest keeper updates and the July harvest sign-up. The map uses Leaflet with Esri satellite imagery or OpenStreetMap.
+- Home: a full-screen map of Liwa: farm pins when zoomed out, plot outlines and numbers closer in, and every palm coloured by status once zoomed in (loaded for the area in view from `/{locale}/map/palms?bbox=`) (available, reserved, adopted, harvest time), search, status filters and a palm card; then how it works, palms to adopt, the latest keeper updates and the July harvest sign-up. The map uses Leaflet with Esri satellite imagery or OpenStreetMap.
 - Palm page `/{en|ar}/palms/{slug}`: story, keeper, updates, and the adoption request form (plan, name, phone or email, optional gift name, payment by the family's link or in cash).
 - Request page `/{en|ar}/adoptions/{token}`: payment steps while pending, then a printable certificate once the family confirms. The token is random; the page shows a first name only.
 
@@ -74,13 +74,17 @@ php artisan app:create-user
 Every palm on the map comes from a scan of satellite imagery, not from manual entry. Each farm has a boundary drawn on real Liwa farmland; `php artisan palms:scan {farm?} {--zoom=}` downloads the imagery tiles inside it (cached in `storage/app/tiles`), finds each palm crown, and gives it a code such as `LW-001-0042`. A rescan keeps the code of any palm found within 3 m of where it was, and never removes a palm that has an adoption. A preview of each scan is saved in `storage/app/scans/farm-{id}.png`. `migrate:fresh --seed` runs the scan for you.
 
 - Imagery: Esri World Imagery (no key needed), zoom 18, about 60 cm per pixel in Liwa. Esri's terms do not allow deriving data from it for production use, so before launch switch `IMAGERY_TILE_URL` to licensed imagery (for example UP42 or a drone photo of the farm).
-- Tuning: the detector reads `DETECT_CROWN_M`, `DETECT_MIN_SPACING_M`, `DETECT_MIN_SCORE`, `DETECT_GREEN_WEIGHT` and `DETECT_MIN_GREEN` from `.env` (see `config/palm.php`). The defaults (crown 5.5 m, min score 30) were tuned on the real Esri z18 tiles of the 7 Liwa farms; dense farms with merged canopies still miss some palms, and dark walls next to greenhouses can give a few false rings.
+- Tuning: the detector reads `DETECT_CROWN_M`, `DETECT_MIN_SPACING_M`, `DETECT_MIN_SCORE`, `DETECT_GREEN_WEIGHT`, `DETECT_MIN_GREEN` and `DETECT_MIN_CONTRAST` from `.env` (see `config/palm.php`). A peak must stand above the ring around it, so a dot does not land in the gap between two touching crowns. The defaults (crown 5.5 m, min score 30) were tuned on the real Esri z18 tiles of the 7 Liwa farms; dense farms with merged canopies still miss some palms, and dark walls next to greenhouses can give a few false rings.
+- Farm plots: `php artisan plots:detect {--bbox=south,west,north,east} {--zoom=}` finds every farm plot in an area (default: a strip around Mezaira'a, `PLOTS_BBOX`). It finds blocks of farmland at zoom 16, splits them along the sand tracks at zoom 17, and saves each plot as a farm with a number (`farms.plot_number`), numbered north to south, then west to east. A rerun keeps every number and only adds new plots; plots over a sample or drawn farm are left out. A preview is saved in `storage/app/scans/plots.png`. `farms.municipal_number` is kept for the municipality's own numbers later.
+- Then `php artisan palms:scan --all` scans every plot not scanned yet, in batches (`--fresh` scans them all again, `--limit=` stops early). It can be stopped and run again.
+- A plot with no owner shows on the map with its number and outline, labelled "No owner yet". Its palms cannot be adopted until its owner registers and the super admin approves.
+- Bulk use: Esri World Imagery is fine for this pilot, but its terms do not allow deriving a data set from it at scale. For all of Liwa, use licensed imagery (or the municipality's own plot map) before launch.
 - A palm can only have one live adoption: a partial unique index on `adoptions.palm_id` enforces it in the database.
 
 ## Accounts and registration
 
 - Adopters sign up at `/{locale}/register` and must be signed in to adopt.
-- Farm owners send a request there and outline their farm on the map. The super admin approves it from the dashboard, which creates the owner account and the farm; then the scan finds its palms.
+- Farm owners send a request there: they type their plot number or tap their plot on the map (or, if it is not there, tap the corners of their farm). The super admin approves it from the dashboard, which creates the owner account and gives them the plot (or creates the farm they drew); then the scan finds its palms.
 - Farm owners and adopters chat on `/{locale}/dashboard/messages`.
 
 ## Test
@@ -89,7 +93,7 @@ Every palm on the map comes from a scan of satellite imagery, not from manual en
 php artisan test
 ```
 
-The feature tests cover both languages, the adoption request, the double-booking guard, validation, the certificate, cancelling, harvest sign-ups, admin roles, confirming payment from the admin table, keeper updates, the map, sign-in for each role, status changes and who may make them, and who may read a chat.
+The feature tests cover both languages, the adoption request, the double-booking guard, validation, the certificate, cancelling, harvest sign-ups, admin roles, confirming payment from the admin table, keeper updates, the map, sign-in for each role, status changes and who may make them, who may read a chat, plot detection on a drawn image, stable plot numbers, the palms-by-area endpoint and claiming a plot.
 
 ## Where things are
 

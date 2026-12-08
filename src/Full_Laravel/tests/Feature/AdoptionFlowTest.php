@@ -49,7 +49,7 @@ class AdoptionFlowTest extends TestCase
     public function test_pages_render_in_english_and_arabic(): void
     {
         $this->get('/')->assertRedirect('/en');
-        $this->get('/en')->assertOk()->assertSee('Adopt a Liwa Palm')->assertSee('Khalas');
+        $this->get('/en')->assertOk()->assertSee('Adopt a Liwa Palm');
         $this->get('/ar')->assertOk()->assertSee('dir="rtl"', false);
         $this->get('/ar/about')->assertOk()->assertSee('خلاص');
         $this->get('/en/palms/khalas-1')->assertOk()->assertSee('Create an account')->assertDontSee('Send adoption request');

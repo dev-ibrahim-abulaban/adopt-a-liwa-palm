@@ -44,7 +44,11 @@ class DashboardTest extends TestCase
     public function test_home_is_a_map_of_every_palm_with_a_dashboard_button(): void
     {
         $response = $this->get('/en')->assertOk()->assertSee('id="liwa-map"', false)->assertSee('Dashboard');
-        $this->assertSame(Palm::count(), substr_count($response->getContent(), '"lat":') - Farm::count());
+        // The page carries the farms; the map loads the palms in view from the palms endpoint.
+        $this->assertSame(Farm::count(), substr_count($response->getContent(), '"lat":'));
+        $this->assertSame(Palm::count(), count($this->getJson('/en/map/palms?bbox=23.05,53.55,23.24,53.74')->json('palms'))
+            + count($this->getJson('/en/map/palms?bbox=23.05,53.74,23.24,53.93')->json('palms'))
+            + count($this->getJson('/en/map/palms?bbox=23.05,53.93,23.24,54.12')->json('palms')));
         $this->get('/ar')->assertOk()->assertSee('لوحة التحكم')->assertSee('وقت الحصاد');
         // The home page is only the map; the rest lives behind the "How it works" button.
         $this->get('/en')->assertSee('/en/about')->assertDontSee('Come back for the July harvest');
