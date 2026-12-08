@@ -74,7 +74,7 @@ php artisan app:create-user
 Every palm on the map comes from a scan of satellite imagery, not from manual entry. Each farm has a boundary drawn on real Liwa farmland; `php artisan palms:scan {farm?} {--zoom=}` downloads the imagery tiles inside it (cached in `storage/app/tiles`), finds each palm crown, and gives it a code such as `LW-001-0042`. A rescan keeps the code of any palm found within 3 m of where it was, and never removes a palm that has an adoption. A preview of each scan is saved in `storage/app/scans/farm-{id}.png`. `migrate:fresh --seed` runs the scan for you.
 
 - Imagery: Esri World Imagery (no key needed), zoom 18, about 60 cm per pixel in Liwa. Esri's terms do not allow deriving data from it for production use, so before launch switch `IMAGERY_TILE_URL` to licensed imagery (for example UP42 or a drone photo of the farm).
-- Tuning: the detector reads `DETECT_CROWN_M`, `DETECT_MIN_SPACING_M`, `DETECT_MIN_SCORE`, `DETECT_GREEN_WEIGHT` and `DETECT_MIN_GREEN` from `.env` (see `config/palm.php`).
+- Tuning: the detector reads `DETECT_CROWN_M`, `DETECT_MIN_SPACING_M`, `DETECT_MIN_SCORE`, `DETECT_GREEN_WEIGHT` and `DETECT_MIN_GREEN` from `.env` (see `config/palm.php`). The defaults (crown 5.5 m, min score 30) were tuned on the real Esri z18 tiles of the 7 Liwa farms; dense farms with merged canopies still miss some palms, and dark walls next to greenhouses can give a few false rings.
 - A palm can only have one live adoption: a partial unique index on `adoptions.palm_id` enforces it in the database.
 
 ## Accounts and registration

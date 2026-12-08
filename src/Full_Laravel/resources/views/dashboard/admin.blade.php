@@ -26,7 +26,7 @@
         <x-dash.kpi :label="__('site.dash.admin.vs_bulk')" :value="$income->multiple() ? number_format($income->multiple(), 1).'×' : '—'" :sub="__('site.dash.admin.vs_bulk_sub', ['amount' => $aed($income->bulkValueAed)])" tone="harvest" />
     </div>
 
-    <div class="mt-6 grid gap-6 2xl:grid-cols-[1fr_440px]">
+    <div class="mt-6 grid gap-6 2xl:grid-cols-[1fr_440px] [&>*]:min-w-0">
         <x-dash.card id="farms" :title="__('site.dash.admin.farms')">
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[760px] text-sm">
@@ -88,7 +88,7 @@
         </x-dash.card>
     </div>
 
-    <div class="mt-6 grid gap-6 xl:grid-cols-2">
+    <div class="mt-6 grid gap-6 xl:grid-cols-2 [&>*]:min-w-0">
         <x-dash.card id="adoptions" :title="__('site.dash.admin.latest')" :action="__('site.dash.see_all')" :action-href="url('/admin/adoptions')">
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[520px] text-sm">

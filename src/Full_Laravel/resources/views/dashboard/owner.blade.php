@@ -39,7 +39,7 @@
         <x-dash.kpi :label="__('site.dash.owner.messages')" :value="$unreadTotal" :sub="trans_choice('site.dash.owner.messages_sub', $inbox->count())" />
     </div>
 
-    <div class="mt-6 grid items-start gap-6 xl:grid-cols-[1fr_420px]">
+    <div class="mt-6 grid items-start gap-6 xl:grid-cols-[1fr_420px] [&>*]:min-w-0">
         <x-dash.card id="palms" :title="__('site.dash.owner.table')">
             <p class="px-5 pb-3 text-xs text-muted">{{ __('site.dash.owner.change_hint') }}</p>
             <div class="max-h-[640px] overflow-auto">

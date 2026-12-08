@@ -23,9 +23,9 @@ class PalmDetector
      * @param  float  $minGreen  peaks with less mean greenness are shadows or buildings
      */
     public function __construct(
-        public readonly float $crownM = 7.0,
+        public readonly float $crownM = 5.5,
         public readonly float $minSpacingM = 4.5,
-        public readonly float $minScore = 40.0,
+        public readonly float $minScore = 30.0,
         public readonly float $greenWeight = 2.0,
         public readonly float $minGreen = -6.0,
     ) {}

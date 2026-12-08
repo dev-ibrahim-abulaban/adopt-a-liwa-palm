@@ -32,7 +32,7 @@
             <a href="{{ route('home') }}" class="mt-6 inline-block rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white">{{ __('site.dash.back_to_map') }}</a>
         </div>
     @else
-        <div class="mt-6 grid gap-6 xl:grid-cols-[1fr_440px]">
+        <div class="mt-6 grid gap-6 xl:grid-cols-[1fr_440px] [&>*]:min-w-0">
             <div class="grid content-start gap-5">
                 @foreach ($adoptions as $adoption)
                     @php

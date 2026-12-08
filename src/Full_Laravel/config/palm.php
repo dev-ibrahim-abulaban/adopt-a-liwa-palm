@@ -33,9 +33,9 @@ return [
 
     // Crown detection settings (App\Support\Satellite\PalmDetector).
     'detect' => [
-        'crown_m' => (float) env('DETECT_CROWN_M', 7),
+        'crown_m' => (float) env('DETECT_CROWN_M', 5.5),
         'min_spacing_m' => (float) env('DETECT_MIN_SPACING_M', 4.5),
-        'min_score' => (float) env('DETECT_MIN_SCORE', 40),
+        'min_score' => (float) env('DETECT_MIN_SCORE', 30),
         'green_weight' => (float) env('DETECT_GREEN_WEIGHT', 2),
         'min_green' => (float) env('DETECT_MIN_GREEN', -6),
     ],
