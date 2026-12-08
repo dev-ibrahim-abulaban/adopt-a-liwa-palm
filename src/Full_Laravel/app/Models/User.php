@@ -9,14 +9,16 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /**
- * Only the family, the palm keeper and the team have accounts. Visitors
- * never sign in. Accounts are made by hand: `php artisan app:create-user`.
+ * The team (super admin), farm owners, palm keepers and adopters sign in.
+ * Visitors can still adopt without an account. Accounts are made by hand:
+ * `php artisan app:create-user`.
  */
-#[Fillable(['name', 'email', 'password', 'role'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'role'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -34,7 +36,33 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->role instanceof UserRole;
+        return $this->role instanceof UserRole && $this->role->usesAdminPanel();
+    }
+
+    /** Farms this user owns. */
+    public function farms(): HasMany
+    {
+        return $this->hasMany(Farm::class, 'owner_id');
+    }
+
+    /** Palms this user adopted with their account. */
+    public function adoptions(): HasMany
+    {
+        return $this->hasMany(Adoption::class, 'adopter_id');
+    }
+
+    public function isTeam(): bool
+    {
+        return $this->role === UserRole::Team;
+    }
+
+    public function initials(): string
+    {
+        return collect(preg_split('/\s+/u', trim($this->name)))
+            ->map(fn (string $word) => preg_replace('/[^\p{L}\p{N}]/u', '', $word))
+            ->filter()->take(2)
+            ->map(fn (string $word) => mb_strtoupper(mb_substr($word, 0, 1)))
+            ->implode('');
     }
 
     public function hasRole(UserRole ...$roles): bool

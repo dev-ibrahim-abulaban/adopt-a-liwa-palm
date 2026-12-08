@@ -15,7 +15,7 @@ class Adoption extends Model
     use HasFactory;
 
     protected $fillable = [
-        'palm_id', 'plan_id', 'visitor_name', 'visitor_email', 'visitor_phone', 'gift_for',
+        'palm_id', 'plan_id', 'adopter_id', 'visitor_name', 'visitor_email', 'visitor_phone', 'gift_for',
         'locale', 'payment_method', 'payment_status', 'amount_aed', 'confirmed_at', 'confirmed_by',
     ];
 
@@ -53,6 +53,11 @@ class Adoption extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);
+    }
+
+    public function adopter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'adopter_id');
     }
 
     public function confirmer(): BelongsTo

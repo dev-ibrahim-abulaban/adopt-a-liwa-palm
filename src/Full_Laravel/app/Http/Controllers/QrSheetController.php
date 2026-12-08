@@ -17,12 +17,13 @@ class QrSheetController extends Controller
         $base = rtrim(config('palm.public_url'), '/');
         $locale = request()->query('lang', config('palm.qr_locale'));
         $locale = in_array($locale, ['en', 'ar'], true) ? $locale : 'ar';
-        $qr = new QRCode(new QROptions(['outputBase64' => true, 'scale' => 8]));
+        $options = new QROptions(['outputBase64' => true, 'scale' => 8]);
 
-        $palms = Palm::orderBy('number')->get()->map(function (Palm $palm) use ($base, $locale, $qr) {
+        $palms = Palm::with('farm')->orderBy('farm_id')->orderBy('number')->get()->map(function (Palm $palm) use ($base, $locale, $options) {
             $url = "{$base}/{$locale}/palms/{$palm->slug}";
 
-            return ['palm' => $palm, 'url' => $url, 'svg' => $qr->render($url)];
+            // A new QRCode each time: render() adds to the data it already holds.
+            return ['palm' => $palm, 'url' => $url, 'svg' => (new QRCode($options))->render($url)];
         });
 
         return view('qr-sheet', ['palms' => $palms, 'locale' => $locale]);

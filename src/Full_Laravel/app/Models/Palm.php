@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Enums\PalmStatus;
+use App\Enums\PaymentStatus;
 use App\Models\Concerns\HasTranslations;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Palm extends Model
 {
@@ -15,7 +17,7 @@ class Palm extends Model
 
     protected $fillable = [
         'farm_id', 'slug', 'number', 'variety_en', 'variety_ar', 'story_en', 'story_ar',
-        'age_years', 'photo_path', 'keeper_name', 'status',
+        'age_years', 'photo_path', 'keeper_name', 'lat', 'lng', 'status',
     ];
 
     protected $attributes = [
@@ -24,7 +26,7 @@ class Palm extends Model
 
     protected function casts(): array
     {
-        return ['status' => PalmStatus::class];
+        return ['status' => PalmStatus::class, 'lat' => 'float', 'lng' => 'float'];
     }
 
     public function getRouteKeyName(): string
@@ -42,6 +44,15 @@ class Palm extends Model
         return $this->hasMany(Adoption::class);
     }
 
+    /** The adoption that holds the palm now: pending or confirmed. */
+    public function activeAdoption(): HasOne
+    {
+        return $this->hasOne(Adoption::class)->ofMany(
+            ['id' => 'max'],
+            fn ($query) => $query->where('payment_status', '!=', PaymentStatus::Cancelled),
+        );
+    }
+
     public function updates(): HasMany
     {
         return $this->hasMany(PalmUpdate::class)->latest();
@@ -50,6 +61,25 @@ class Palm extends Model
     public function isAvailable(): bool
     {
         return $this->status === PalmStatus::Available;
+    }
+
+    /**
+     * The statuses the owner can choose now. Reserved and adopted follow the
+     * adoption (request, payment, cancel), so the owner can only move a paid
+     * palm between adopted and harvest time, or a free one between available
+     * and harvest time.
+     *
+     * @return list<PalmStatus>
+     */
+    public function allowedStatuses(): array
+    {
+        $adoption = $this->activeAdoption;
+
+        return match (true) {
+            $adoption?->payment_status === PaymentStatus::Pending => [PalmStatus::Reserved],
+            $adoption?->payment_status === PaymentStatus::Confirmed => [PalmStatus::Adopted, PalmStatus::Harvest],
+            default => [PalmStatus::Available, PalmStatus::Harvest],
+        };
     }
 
     public function label(): string

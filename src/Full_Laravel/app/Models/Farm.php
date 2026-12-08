@@ -5,19 +5,36 @@ namespace App\Models;
 use App\Models\Concerns\HasTranslations;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Farm extends Model
 {
     use HasFactory, HasTranslations;
 
     protected $fillable = [
-        'slug', 'name_en', 'name_ar', 'story_en', 'story_ar', 'location', 'payment_link', 'is_sample',
+        'owner_id', 'slug', 'name_en', 'name_ar', 'story_en', 'story_ar', 'location', 'lat', 'lng', 'payment_link', 'is_sample',
     ];
 
     protected function casts(): array
     {
-        return ['is_sample' => 'boolean'];
+        return ['is_sample' => 'boolean', 'lat' => 'float', 'lng' => 'float'];
+    }
+
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    public function adoptions(): HasManyThrough
+    {
+        return $this->hasManyThrough(Adoption::class, Palm::class);
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(Message::class);
     }
 
     public function palms(): HasMany

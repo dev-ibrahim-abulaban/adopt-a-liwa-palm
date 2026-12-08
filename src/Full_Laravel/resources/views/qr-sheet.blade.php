@@ -20,6 +20,7 @@
                 <figcaption class="mt-2">
                     <span class="block text-lg font-semibold">{{ $item['palm']->number }} · {{ $item['palm']->variety_en }}</span>
                     <span class="block text-lg" lang="ar" dir="rtl">{{ $item['palm']->variety_ar }}</span>
+                    <span class="block text-sm text-stone-500">{{ $item['palm']->farm->name_en }}</span>
                     <span class="mt-1 block break-all text-xs text-stone-500">{{ $item['url'] }}</span>
                 </figcaption>
             </figure>
