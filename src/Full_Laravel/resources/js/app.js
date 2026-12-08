@@ -1,7 +1,8 @@
-import { initMap } from './map';
+import { initDraw, initMap } from './map';
 import { initAutoSubmit, initChat, initNav } from './dashboard';
 
 document.querySelectorAll('[data-map]').forEach(initMap);
+document.querySelectorAll('[data-draw]').forEach(initDraw);
 document.querySelectorAll('[data-chat]').forEach(initChat);
 initAutoSubmit();
 initNav();

@@ -9,6 +9,7 @@
     ['map', __('site.dash.nav.map'), $palmCount],
     ['adoptions', __('site.dash.nav.adoptions'), $income->confirmed + $income->pending],
     ['people', __('site.dash.nav.people'), $people->count()],
+    ['farm-requests', __('site.dash.nav.farm_requests'), $farmRequests->count() ?: null],
 ]">
     <div id="overview" class="scroll-mt-24 flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -28,7 +29,7 @@
     <div class="mt-6 grid gap-6 2xl:grid-cols-[1fr_440px]">
         <x-dash.card id="farms" :title="__('site.dash.admin.farms')">
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[640px] text-sm">
+                <table class="w-full min-w-[760px] text-sm">
                     <thead class="bg-cream text-xs text-muted">
                         <tr>
                             <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.dash.admin.farm') }}</th>
@@ -37,6 +38,7 @@
                             <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.dash.admin.adopted') }}</th>
                             <th class="px-5 py-2.5 text-end font-semibold">{{ __('site.dash.admin.harvest') }}</th>
                             <th class="px-5 py-2.5 text-end font-semibold">{{ __('site.dash.admin.paid') }}</th>
+                            <th class="px-5 py-2.5 text-end font-semibold">{{ __('site.dash.scan.title') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line">
@@ -49,7 +51,7 @@
                                 <td class="px-5 py-3 text-muted">{{ $farm->owner?->name ?? __('site.dash.admin.no_owner') }}</td>
                                 <td class="px-5 py-3 text-end tabular-nums">{{ $farm->palms_count }}</td>
                                 <td class="px-5 py-3">
-                                    @php($pct = $farm->palms_count ? round($farm->taken_count / $farm->palms_count * 100) : 0)
+                                    @php $pct = $farm->palms_count ? round($farm->taken_count / $farm->palms_count * 100) : 0; @endphp
                                     <div class="flex items-center gap-2">
                                         <div class="h-2 w-24 overflow-hidden rounded-full bg-line"><div class="h-full rounded-full bg-adopted" style="width: {{ $pct }}%"></div></div>
                                         <span class="tabular-nums text-muted">{{ $farm->taken_count }}</span>
@@ -57,6 +59,17 @@
                                 </td>
                                 <td class="px-5 py-3 text-end tabular-nums">{{ $farm->harvest_count }}</td>
                                 <td class="px-5 py-3 text-end font-semibold tabular-nums">AED {{ $aed($farm->paid_aed) }}</td>
+                                <td class="px-5 py-3 text-end">
+                                    <div class="flex items-center justify-end gap-2">
+                                        @if ($farm->scanned_at && is_file(storage_path("app/scans/farm-{$farm->id}.png")))
+                                            <a href="{{ route('dashboard.scan.preview', $farm) }}" target="_blank" class="text-xs font-semibold text-adopted hover:underline" title="{{ $farm->scan_source }}">{{ $farm->scanned_at->diffForHumans(short: true) }}</a>
+                                        @endif
+                                        <form method="POST" action="{{ route('dashboard.scan', $farm) }}">
+                                            @csrf
+                                            <button class="whitespace-nowrap rounded-full border border-line px-2.5 py-1 text-xs font-semibold hover:bg-cream">{{ __('site.dash.scan.run') }}</button>
+                                        </form>
+                                    </div>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -141,4 +154,39 @@
             </div>
         </x-dash.card>
     </div>
+    <x-dash.card id="farm-requests" :title="__('site.dash.requests.title')" class="mt-6">
+        @forelse ($farmRequests as $fr)
+            <div class="grid gap-4 border-t border-line px-5 py-4 lg:grid-cols-[1fr_320px]">
+                <div>
+                    <p class="text-lg font-bold">{{ $fr->farm_name }}</p>
+                    <p class="text-sm text-muted">{{ $fr->area ?: '—' }} · {{ number_format($fr->areaM2() / 10000, 2) }} ha · {{ $fr->created_at->diffForHumans() }}</p>
+                    <dl class="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                        <div><dt class="inline text-muted">{{ __('site.register.name') }}:</dt> <dd class="inline font-medium">{{ $fr->name }}</dd></div>
+                        <div><dt class="inline text-muted">{{ __('site.auth.email') }}:</dt> <dd class="inline font-medium" dir="ltr">{{ $fr->email }}</dd></div>
+                        <div><dt class="inline text-muted">{{ __('site.adopt.phone') }}:</dt> <dd class="inline font-medium" dir="ltr">{{ $fr->phone }}</dd></div>
+                    </dl>
+                    @if ($fr->note) <p class="mt-3 rounded-xl bg-cream px-3 py-2 text-sm">{{ $fr->note }}</p> @endif
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <form method="POST" action="{{ route('dashboard.requests.approve', $fr) }}">
+                            @csrf
+                            <button class="rounded-full bg-adopted px-4 py-2 text-sm font-semibold text-white hover:bg-[#25653f]">{{ __('site.dash.requests.approve') }}</button>
+                        </form>
+                        <form method="POST" action="{{ route('dashboard.requests.reject', $fr) }}">
+                            @csrf
+                            <button class="rounded-full border border-line px-4 py-2 text-sm font-semibold hover:bg-cream">{{ __('site.dash.requests.reject') }}</button>
+                        </form>
+                    </div>
+                    <p class="mt-2 text-xs text-muted">{{ __('site.dash.requests.approve_hint') }}</p>
+                </div>
+                @php
+                    [$clat, $clng] = $fr->centre();
+                    $requestMap = \App\Support\MapData::forPalms(collect(), collect([new \App\Models\Farm(['name_en' => $fr->farm_name, 'lat' => $clat, 'lng' => $clng, 'boundary' => $fr->boundary])]));
+                    $requestMap['focusBoundary'] = true;
+                @endphp
+                <div class="h-56 overflow-hidden rounded-xl ring-1 ring-line" data-mode="mini" data-map='@json($requestMap)'></div>
+            </div>
+        @empty
+            <p class="px-5 pb-5 text-sm text-muted">{{ __('site.dash.requests.empty') }}</p>
+        @endforelse
+    </x-dash.card>
 </x-dash.shell>

@@ -1,5 +1,5 @@
 {{-- $chat: farm, adopter, messages. $with: the other person. $subtitle. --}}
-<div class="flex h-full min-h-[480px] flex-col" data-chat
+<div @class(['flex flex-col', 'min-h-0 flex-1' => $fill ?? false, 'h-full min-h-[480px]' => ! ($fill ?? false)]) data-chat
      data-url="{{ route('dashboard.chat', [$chat['farm'], $chat['adopter']]) }}"
      data-last-id="{{ $chat['messages']->last()['id'] ?? 0 }}">
     <div class="flex items-center gap-3 border-b border-line px-5 py-4">
@@ -9,7 +9,7 @@
             <p class="truncate text-xs text-muted">{{ $subtitle }}</p>
         </div>
     </div>
-    <div class="flex-1 space-y-3 overflow-y-auto px-5 py-4" data-chat-list style="max-height: 460px">
+    <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4" data-chat-list @unless ($fill ?? false) style="max-height: 460px" @endunless>
         <p data-chat-empty @if ($chat['messages']->isNotEmpty()) hidden @endif class="py-10 text-center text-sm text-muted">{{ __('site.dash.chat.empty') }}</p>
         @foreach ($chat['messages'] as $m)
             @include('dashboard._message', ['m' => $m])

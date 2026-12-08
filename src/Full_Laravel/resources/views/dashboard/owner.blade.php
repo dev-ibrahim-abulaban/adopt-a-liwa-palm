@@ -1,13 +1,13 @@
 @php
     use App\Enums\PalmStatus;
     $counts = $palms->countBy(fn ($p) => $p->status->value);
-    $unreadTotal = $unread->sum();
+    $unreadTotal = $inbox->sum('unread');
 @endphp
 <x-dash.shell :user="$user" :title="$farm->tr('name')" :nav="[
     ['overview', __('site.dash.nav.overview'), null],
     ['palms', __('site.dash.nav.palms'), $palms->count()],
     ['requests', __('site.dash.nav.requests'), $pending->count()],
-    ['messages', __('site.dash.nav.messages'), $unreadTotal ?: null],
+    [route('dashboard.messages'), __('site.dash.nav.messages'), $unreadTotal ?: null],
     ['on-map', __('site.dash.nav.on_map'), null],
 ]">
     <div id="overview" class="scroll-mt-24 flex flex-wrap items-end justify-between gap-4">
@@ -18,6 +18,7 @@
             </div>
             <p class="mt-1 text-muted">{{ __('site.dash.owner.lead') }}</p>
         </div>
+        @include('dashboard._scan', ['farm' => $farm])
         @if ($farms->count() > 1)
             <form method="GET" class="flex items-center gap-2 text-sm">
                 <label for="farm-switch" class="text-muted">{{ __('site.dash.owner.farm_switch') }}</label>
@@ -35,7 +36,7 @@
                     :sub="__('site.dash.owner.palms_sub', ['adopted' => ($counts['adopted'] ?? 0) + ($counts['harvest'] ?? 0), 'available' => $counts['available'] ?? 0])" />
         <x-dash.kpi :label="__('site.dash.owner.paid')" :value="'AED '.number_format($paidAed)" :sub="__('site.dash.owner.paid_sub', ['count' => $paidCount])" tone="adopted" />
         <x-dash.kpi :label="__('site.dash.owner.harvest')" :value="$counts['harvest'] ?? 0" :sub="__('site.dash.owner.harvest_sub')" tone="harvest" />
-        <x-dash.kpi :label="__('site.dash.owner.messages')" :value="$unreadTotal" :sub="trans_choice('site.dash.owner.messages_sub', $adopters->count())" />
+        <x-dash.kpi :label="__('site.dash.owner.messages')" :value="$unreadTotal" :sub="trans_choice('site.dash.owner.messages_sub', $inbox->count())" />
     </div>
 
     <div class="mt-6 grid items-start gap-6 xl:grid-cols-[1fr_420px]">
@@ -55,7 +56,10 @@
                         @foreach ($palms as $palm)
                             @php($options = $palm->allowedStatuses())
                             <tr>
-                                <td class="px-5 py-2.5 font-semibold"><a href="{{ route('palms.show', $palm) }}" class="hover:text-adopted">{{ __('site.palm.palm') }} {{ $palm->number }}</a></td>
+                                <td class="px-5 py-2.5 font-semibold">
+                                    <a href="{{ route('palms.show', $palm) }}" class="hover:text-adopted">{{ __('site.palm.palm') }} {{ $palm->number }}</a>
+                                    @if ($palm->code) <span class="block font-mono text-[11px] font-normal text-muted" dir="ltr">{{ $palm->code }}</span> @endif
+                                </td>
                                 <td class="px-5 py-2.5">{{ $palm->tr('variety') }}</td>
                                 <td class="px-5 py-2.5">
                                     @if ($adoption = $palm->activeAdoption)
@@ -94,31 +98,8 @@
         </x-dash.card>
 
         <div class="grid content-start gap-6">
-            <x-dash.card id="messages" :title="__('site.dash.chat.title')" class="overflow-hidden">
-                @if ($chat)
-                    @if ($adopters->count() > 1)
-                        <div class="flex gap-2 overflow-x-auto px-5 pb-3">
-                            @foreach ($adopters as $a)
-                                <a href="{{ request()->fullUrlWithQuery(['chat' => $a->id]) }}#messages"
-                                   @class(['flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold', 'border-ink bg-ink text-white' => $a->is($chat['adopter']), 'border-line hover:bg-cream' => ! $a->is($chat['adopter'])])>
-                                    {{ $a->name }}
-                                    @if ($unread[$a->id] ?? 0)
-                                        <span class="rounded-full bg-harvest px-1.5 text-[10px] text-white">{{ $unread[$a->id] }}</span>
-                                    @endif
-                                </a>
-                            @endforeach
-                        </div>
-                    @endif
-                    <div class="border-t border-line">
-                        @include('dashboard._chat', [
-                            'chat' => $chat,
-                            'with' => $chat['adopter'],
-                            'subtitle' => trans_choice('site.dash.chat.adopter_of', $adopters->firstWhere('id', $chat['adopter']->id)?->adoptions_count ?? 0),
-                        ])
-                    </div>
-                @else
-                    <p class="px-5 pb-6 text-sm text-muted">{{ __('site.dash.owner.no_chats') }}</p>
-                @endif
+            <x-dash.card id="messages" :title="__('site.dash.chat.title')" :action="__('site.dash.chat.open')" :action-href="route('dashboard.messages')" class="overflow-hidden">
+                @include('dashboard._inbox', ['inbox' => $inbox->take(5), 'open' => null])
             </x-dash.card>
 
             <x-dash.card id="requests" :title="__('site.dash.owner.requests')">

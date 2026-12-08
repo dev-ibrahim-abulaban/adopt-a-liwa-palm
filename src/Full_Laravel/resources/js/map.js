@@ -10,16 +10,23 @@ import L from 'leaflet';
 const PALM_ZOOM = 15;
 const MINI_PALM_ZOOM = 14;
 
-const tiles = () => ({
-    satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-        maxZoom: 19,
-        attribution: 'Imagery &copy; Esri',
+const MAX_ZOOM = 21;
+
+export const tiles = (imagery = {}) => ({
+    satellite: L.tileLayer(imagery.url || 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: MAX_ZOOM,
+        maxNativeZoom: imagery.maxNative || 19,
+        attribution: imagery.attribution || 'Imagery &copy; Esri',
     }),
     streets: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
+        maxZoom: MAX_ZOOM,
+        maxNativeZoom: 19,
         attribution: '&copy; OpenStreetMap contributors',
     }),
 });
+
+// Ground metres per screen pixel, to draw a palm the size of its crown.
+const metresPerPixel = (lat, zoom) => (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
 
 const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -54,9 +61,10 @@ export function initMap(el) {
     const { palms, farms, statuses, text: t } = data;
     const rtl = document.documentElement.dir === 'rtl';
 
-    const layers = tiles();
+    const layers = tiles(data.imagery);
     const map = L.map(el, {
         layers: [layers.satellite],
+        maxZoom: MAX_ZOOM,
         zoomControl: false,
         scrollWheelZoom: mode === 'home',
         attributionControl: true,
@@ -79,13 +87,13 @@ export function initMap(el) {
     palms.forEach((palm) => {
         const color = statuses[palm.s].color;
         const marker = L.circleMarker([palm.lat, palm.lng], {
-            radius: 7,
-            color: palm.mine ? '#1F2A1E' : '#ffffff',
-            weight: palm.mine ? 3 : 1.5,
+            radius: 6,
+            color,
+            weight: 2.5,
             fillColor: color,
-            fillOpacity: 1,
+            fillOpacity: 0.35,
         });
-        const label = `${t.palm} ${palm.n} · ${palm.v}`;
+        const label = `${palm.c || `${t.palm} ${palm.n}`} · ${palm.v}`;
         marker.bindTooltip(palm.mine ? `★ ${escapeHtml(label)} · ${escapeHtml(t.mine)}` : escapeHtml(label), { direction: 'top', offset: [0, -6] });
         if (mode === 'home') {
             marker.on('click', () => openCard(palm));
@@ -94,17 +102,37 @@ export function initMap(el) {
                 <span style="color:${color};font-weight:600">${escapeHtml(statuses[palm.s].label)}</span><br>
                 <a href="${palm.url}">${escapeHtml(t.open)}</a>`);
         }
-        markers.push({ palm, marker });
+        const ring = palm.mine
+            ? L.circleMarker([palm.lat, palm.lng], { radius: 12, color: '#ffffff', weight: 3, dashArray: '4 3', fill: false, interactive: false }).addTo(palmLayer)
+            : null;
+        markers.push({ palm, marker, ring });
         marker.addTo(palmLayer);
-        if (palm.mine) {
-            L.circleMarker([palm.lat, palm.lng], { radius: 13, color: '#A8432A', weight: 2.5, fill: false, interactive: false }).addTo(palmLayer);
-        }
     });
+
+    // Each farm's boundary, as drawn by its owner and scanned from the satellite.
+    farms.filter((f) => Array.isArray(f.b) && f.b.length > 2).forEach((farm) => {
+        L.polygon(farm.b, { color: '#ffffff', weight: 2, dashArray: '6 6', fill: false, interactive: false }).addTo(palmLayer);
+    });
+
+    // A palm ring is as wide as its crown on the ground, so it sits on the tree.
+    const resize = () => {
+        const zoom = map.getZoom();
+        markers.forEach(({ palm, marker, ring }) => {
+            const px = (palm.r || 7) / 2 / metresPerPixel(palm.lat, zoom);
+            const radius = Math.max(4, Math.min(60, px));
+            const solid = px < 6;
+            marker.setRadius(radius);
+            marker.setStyle({ weight: solid ? 1.5 : 3, color: solid ? '#ffffff' : statuses[palm.s].color, fillOpacity: solid ? 1 : 0.18 });
+            ring?.setRadius(radius + 5);
+        });
+    };
+    map.on('zoomend', resize);
 
     // Farm labels show next to the palms once zoomed in.
     farms.forEach((farm) => {
-        L.tooltip({ permanent: true, direction: 'top', className: 'farm-label', offset: [0, -40] })
-            .setLatLng([farm.lat, farm.lng])
+        const top = Array.isArray(farm.b) && farm.b.length ? Math.max(...farm.b.map((p) => p[0])) : farm.lat;
+        L.tooltip({ permanent: true, direction: 'top', className: 'farm-label', offset: [0, -4] })
+            .setLatLng([top, farm.lng])
             .setContent(`${escapeHtml(farm.name)}${farm.sample ? ` · ${escapeHtml(t.sample)}` : ''}`)
             .addTo(palmLayer);
     });
@@ -124,12 +152,18 @@ export function initMap(el) {
 
     const mine = palms.filter((p) => p.mine);
     const focus = (mine.length ? mine : palms).map((p) => [p.lat, p.lng]);
-    if (focus.length) {
-        map.fitBounds(focus, { padding: [40, 40], maxZoom: mode === 'home' ? 16 : 18 });
+    const outline = farms.flatMap((f) => (Array.isArray(f.b) ? f.b : []));
+    if (data.focusBoundary && outline.length) {
+        map.fitBounds(outline, { padding: [20, 20], maxZoom: 19 });
+    } else if (focus.length) {
+        map.fitBounds(focus, { padding: [40, 40], maxZoom: mode === 'home' ? 13 : 19 });
+    } else if (farms.length) {
+        map.fitBounds(farms.map((f) => [f.lat, f.lng]), { padding: [60, 60], maxZoom: 13 });
     } else {
         map.setView([23.12, 53.78], 11);
     }
     sync();
+    resize();
 
     // Home page: search, filters and the palm card.
     if (mode !== 'home') {
@@ -146,6 +180,7 @@ export function initMap(el) {
         const farm = farmsById[palm.f];
         const status = statuses[palm.s];
         card.querySelector('[data-card-title]').textContent = `${t.palm} ${palm.n}`;
+        card.querySelector('[data-card-code]').textContent = palm.c || '';
         card.querySelector('[data-card-farm]').textContent = farm?.name ?? '';
         card.querySelector('[data-card-variety]').textContent = palm.v;
         card.querySelector('[data-card-sample]').hidden = !farm?.sample;
@@ -156,7 +191,7 @@ export function initMap(el) {
         adopt.href = `${palm.url}#adopt`;
         adopt.hidden = palm.s !== 'available';
         card.hidden = false;
-        map.panTo([palm.lat, palm.lng]);
+        map.flyTo([palm.lat, palm.lng], Math.max(map.getZoom(), 18), { duration: 0.6 });
     }
 
     card.querySelector('[data-card-close]').addEventListener('click', () => (card.hidden = true));
@@ -167,8 +202,8 @@ export function initMap(el) {
         markers.forEach(({ palm, marker }) => {
             const farm = farmsById[palm.f]?.name ?? '';
             const matches = (activeFilter === 'all' || palm.s === activeFilter)
-                && (!q || `${palm.v} ${t.palm} ${palm.n} ${palm.n} ${farm}`.toLowerCase().includes(q));
-            marker.setStyle({ opacity: matches ? 1 : 0, fillOpacity: matches ? 1 : 0.12 });
+                && (!q || `${palm.v} ${t.palm} ${palm.n} ${palm.c || ''} ${farm}`.toLowerCase().includes(q));
+            marker.getElement()?.style.setProperty('opacity', matches ? '1' : '0.15');
             if (matches) {
                 shown.push([palm.lat, palm.lng]);
             }
@@ -182,8 +217,8 @@ export function initMap(el) {
             activeFilter = button.dataset.filter;
             section.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
             apply();
-            if (map.getZoom() < PALM_ZOOM) {
-                map.setZoom(PALM_ZOOM);
+            if (map.getZoom() < palmZoom) {
+                map.setZoom(palmZoom);
             }
         });
     });
@@ -200,4 +235,55 @@ export function initMap(el) {
     });
 
     return map;
+}
+
+/*
+ * Farm sign-up: the owner taps the corners of their farm on the satellite
+ * map. The corners go into a hidden input as [[lat, lng], ...].
+ */
+export function initDraw(el) {
+    const input = document.querySelector(el.dataset.drawInput);
+    const imagery = JSON.parse(el.dataset.imagery || '{}');
+    const layers = tiles(imagery);
+    const rtl = document.documentElement.dir === 'rtl';
+    const map = L.map(el, { layers: [layers.satellite], maxZoom: MAX_ZOOM, zoomControl: false }).setView([23.12, 53.78], 12);
+    L.control.zoom({ position: rtl ? 'bottomleft' : 'bottomright' }).addTo(map);
+
+    let points = [];
+    try {
+        points = JSON.parse(input.value || '[]');
+    } catch {
+        points = [];
+    }
+    const shape = L.polygon([], { color: '#E0A526', weight: 3, fillOpacity: 0.15 }).addTo(map);
+    const corners = L.layerGroup().addTo(map);
+    const status = el.parentElement.querySelector('[data-draw-status]');
+
+    const redraw = () => {
+        shape.setLatLngs(points);
+        corners.clearLayers();
+        points.forEach((p) => L.circleMarker(p, { radius: 5, color: '#fff', weight: 2, fillColor: '#E0A526', fillOpacity: 1 }).addTo(corners));
+        input.value = points.length ? JSON.stringify(points.map(([a, b]) => [+a.toFixed(7), +b.toFixed(7)])) : '';
+        if (status) {
+            status.textContent = status.dataset.template.replace(':count', points.length);
+        }
+    };
+
+    map.on('click', (e) => {
+        points.push([e.latlng.lat, e.latlng.lng]);
+        redraw();
+    });
+    el.parentElement.querySelector('[data-draw-undo]')?.addEventListener('click', () => {
+        points.pop();
+        redraw();
+    });
+    el.parentElement.querySelector('[data-draw-clear]')?.addEventListener('click', () => {
+        points = [];
+        redraw();
+    });
+
+    if (points.length) {
+        map.fitBounds(points, { padding: [30, 30] });
+    }
+    redraw();
 }

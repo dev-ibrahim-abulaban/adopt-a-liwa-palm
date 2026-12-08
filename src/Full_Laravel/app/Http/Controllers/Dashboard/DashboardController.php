@@ -9,6 +9,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Adoption;
 use App\Models\Farm;
+use App\Models\FarmRequest;
 use App\Models\Message;
 use App\Models\Palm;
 use App\Models\User;
@@ -16,7 +17,6 @@ use App\Support\IncomeReport;
 use App\Support\MapData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
@@ -62,6 +62,7 @@ class DashboardController extends Controller
             'people' => User::orderByRaw("case role when 'team' then 0 when 'family' then 1 when 'keeper' then 2 else 3 end")
                 ->withCount('farms', 'adoptions')->orderBy('name')->get(),
             'messageCount' => Message::count(),
+            'farmRequests' => FarmRequest::where('status', FarmRequest::PENDING)->oldest()->get(),
             'map' => MapData::forPalms(Palm::with('farm')->get(), Farm::all()),
         ]);
     }
@@ -73,12 +74,7 @@ class DashboardController extends Controller
         abort_if($farm === null, 403, __('site.dash.no_farm'));
 
         $palms = $farm->palms()->with('activeAdoption.adopter')->get();
-        $adopters = User::whereHas('adoptions', fn ($q) => $q->whereHas('palm', fn ($p) => $p->where('farm_id', $farm->id)))
-            ->withCount(['adoptions' => fn ($q) => $q->whereHas('palm', fn ($p) => $p->where('farm_id', $farm->id))])
-            ->orderBy('name')->get();
-        $unread = Message::where('farm_id', $farm->id)->whereNull('read_at')->where('sender_id', '!=', $user->id)
-            ->selectRaw('adopter_id, count(*) as n')->groupBy('adopter_id')->pluck('n', 'adopter_id');
-        $chatWith = $adopters->firstWhere('id', $request->integer('chat')) ?? $adopters->first();
+        $inbox = Conversation::inbox($user);
 
         return view('dashboard.owner', [
             'user' => $user,
@@ -88,9 +84,7 @@ class DashboardController extends Controller
             'pending' => $farm->adoptions()->with('palm', 'plan')->where('payment_status', PaymentStatus::Pending)->latest()->get(),
             'paidAed' => (float) $farm->adoptions()->where('payment_status', PaymentStatus::Confirmed)->sum('amount_aed'),
             'paidCount' => $farm->adoptions()->where('payment_status', PaymentStatus::Confirmed)->count(),
-            'adopters' => $adopters,
-            'unread' => $unread,
-            'chat' => $chatWith ? $this->chat($farm, $chatWith, $user) : null,
+            'inbox' => $inbox,
             'map' => MapData::forPalms($palms->each->setRelation('farm', $farm), collect([$farm])),
         ]);
     }
@@ -108,26 +102,12 @@ class DashboardController extends Controller
             'farms' => $farms,
             'farm' => $farm,
             'datesKg' => (float) $adoptions->sum(fn (Adoption $a) => $a->plan->dates_kg),
-            'chat' => $farm ? $this->chat($farm, $user, $user) : null,
-            'unread' => Message::where('adopter_id', $user->id)->whereNull('read_at')->where('sender_id', '!=', $user->id)
-                ->selectRaw('farm_id, count(*) as n')->groupBy('farm_id')->pluck('n', 'farm_id'),
+            'inbox' => Conversation::inbox($user),
             'map' => MapData::forPalms(
                 Palm::with('farm')->whereIn('farm_id', $farms->pluck('id'))->get(),
                 $farms,
                 mine: $adoptions->pluck('palm_id')->all(),
             ),
         ]);
-    }
-
-    /** @return array{farm: Farm, adopter: User, messages: Collection<int, array<string, mixed>>} */
-    private function chat(Farm $farm, User $adopter, User $viewer): array
-    {
-        Conversation::markRead($farm, $adopter, $viewer);
-
-        return [
-            'farm' => $farm,
-            'adopter' => $adopter,
-            'messages' => Conversation::messages($farm, $adopter)->orderBy('id')->get()->map->toChat($viewer),
-        ];
     }
 }

@@ -43,10 +43,12 @@
             <p class="hidden px-6 pt-6 text-xs font-bold uppercase tracking-wide text-muted lg:block">{{ $user->role->getLabel() }}</p>
             <ul class="flex gap-1 overflow-x-auto p-2 lg:flex-col lg:p-4">
                 @foreach ($nav as [$id, $label, $count])
+                    @php($isUrl = str_starts_with($id, 'http') || str_starts_with($id, '/'))
+                    @php($current = $isUrl ? url()->current() === strtok($id, '?') : $loop->first && ! request()->routeIs('dashboard.messages'))
                     <li class="shrink-0">
-                        <a href="#{{ $id }}" data-nav-link
+                        <a href="{{ $isUrl ? $id : route('dashboard').'#'.$id }}" @unless ($isUrl) data-nav-link @endunless
                            class="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-cream hover:text-ink aria-[current=true]:bg-ink aria-[current=true]:text-white"
-                           @if ($loop->first) aria-current="true" @endif>
+                           @if ($current) aria-current="true" @endif>
                             <span>{{ $label }}</span>
                             @if ($count !== null)
                                 <span class="rounded-full bg-cream px-2 py-0.5 text-xs font-semibold text-ink">{{ $count }}</span>

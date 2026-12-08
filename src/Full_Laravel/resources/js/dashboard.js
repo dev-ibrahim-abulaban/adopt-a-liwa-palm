@@ -76,11 +76,11 @@ export function initChat(el) {
 /* Highlights the sidebar link of the section in view. */
 export function initNav() {
     const links = [...document.querySelectorAll('[data-nav-link]')];
-    const sections = links.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+    const sections = links.map((a) => document.getElementById(a.hash.slice(1))).filter(Boolean);
     if (!sections.length) {
         return;
     }
-    const mark = (id) => links.forEach((a) => a.setAttribute('aria-current', String(a.getAttribute('href') === `#${id}`)));
+    const mark = (id) => links.forEach((a) => a.setAttribute("aria-current", String(a.hash === `#${id}`)));
     const observer = new IntersectionObserver((entries) => {
         const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
         if (visible.length) {

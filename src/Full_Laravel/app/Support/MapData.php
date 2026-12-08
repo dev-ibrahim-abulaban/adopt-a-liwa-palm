@@ -16,7 +16,7 @@ class MapData
      * @param  list<int>  $mine  palm ids to ring as "my palms"
      * @return array<string, mixed>
      */
-    public static function forPalms(Collection $palms, Collection $farms, array $mine = []): array
+    public static function forPalms(Collection $palms, Collection $farms, array $mine = [], ?string $mineLabel = null): array
     {
         $byFarm = $palms->groupBy('farm_id');
 
@@ -24,6 +24,8 @@ class MapData
             'palms' => $palms->filter(fn (Palm $p) => $p->lat !== null)->map(fn (Palm $p) => [
                 'id' => $p->id,
                 'n' => $p->number,
+                'c' => $p->code,
+                'r' => $p->crown_m,
                 'v' => $p->tr('variety'),
                 's' => $p->status->value,
                 'lat' => $p->lat,
@@ -37,6 +39,7 @@ class MapData
                 'name' => $f->tr('name'),
                 'lat' => $f->lat,
                 'lng' => $f->lng,
+                'b' => $f->boundary,
                 'sample' => $f->is_sample,
                 'counts' => collect(PalmStatus::cases())->mapWithKeys(fn (PalmStatus $s) => [
                     $s->value => $byFarm->get($f->id, collect())->where('status', $s)->count(),
@@ -45,13 +48,18 @@ class MapData
             'statuses' => collect(PalmStatus::cases())->mapWithKeys(fn (PalmStatus $s) => [
                 $s->value => ['label' => $s->getLabel(), 'color' => $s->hex()],
             ]),
+            'imagery' => [
+                'url' => config('palm.imagery.url'),
+                'attribution' => config('palm.imagery.attribution'),
+                'maxNative' => config('palm.imagery.max_native_zoom'),
+            ],
             'text' => [
                 'palm' => __('site.palm.palm'),
                 'open' => __('site.map.open_palm'),
                 'adopt' => __('site.map.adopt'),
                 'palms' => __('site.map.palms_count'),
                 'zoom' => __('site.map.zoom_in'),
-                'mine' => __('site.map.mine'),
+                'mine' => $mineLabel ?? __('site.map.mine'),
                 'sample' => __('site.palm.sample_badge'),
             ],
         ];

@@ -7,7 +7,7 @@
 <x-dash.shell :user="$user" :title="__('site.dash.adopter.title')" :nav="[
     ['overview', __('site.dash.nav.palms'), $adoptions->count()],
     ['on-map', __('site.dash.nav.on_map'), null],
-    ['messages', __('site.dash.nav.messages'), $unread->sum() ?: null],
+    [route('dashboard.messages'), __('site.dash.nav.messages'), $inbox->sum('unread') ?: null],
 ]">
     <div id="overview" class="scroll-mt-24 flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -52,6 +52,7 @@
                                     @if ($palm->farm->is_sample) <x-sample-badge /> @endif
                                 </div>
                                 <p class="text-sm text-muted">{{ $palm->tr('variety') }} · {{ $palm->farm->tr('name') }}</p>
+                                @if ($palm->code) <p class="font-mono text-xs text-muted" dir="ltr">{{ $palm->code }}</p> @endif
                                 <x-status-badge :status="$paid ? $palm->status : PalmStatus::Reserved" :label="$paid ? null : $adoption->payment_status->getLabel()" class="mt-2" />
                                 <p class="mt-4 text-xs font-semibold text-muted">{{ __('site.dash.adopter.latest') }}@if ($update) · {{ $update->created_at->diffForHumans() }}@endif</p>
                                 <p class="mt-1 text-sm">{{ $update ? $update->tr('text') : __('site.dash.adopter.no_update') }}</p>
@@ -81,7 +82,7 @@
                             @if ($paid)
                                 <a href="{{ route('adoptions.show', $adoption) }}" class="text-adopted hover:underline">{{ __('site.dash.adopter.certificate') }}</a>
                             @endif
-                            <a href="{{ request()->fullUrlWithQuery(['farm' => $palm->farm_id]) }}#messages" class="ms-auto hover:underline">{{ __('site.dash.adopter.message_farm') }} {{ app()->getLocale() === 'ar' ? '←' : '→' }}</a>
+                            <a href="{{ route('dashboard.messages', ['farm' => $palm->farm_id, 'adopter' => $user->id]) }}" class="ms-auto hover:underline">{{ __('site.dash.adopter.message_farm') }} {{ app()->getLocale() === 'ar' ? '←' : '→' }}</a>
                         </div>
                     </article>
                 @endforeach
@@ -92,30 +93,9 @@
                     <div class="px-4 pb-4"><div class="h-72 overflow-hidden rounded-xl" data-map='@json($map)' data-mode="mini"></div></div>
                 </x-dash.card>
 
-                @if ($chat)
-                    <x-dash.card id="messages" :title="__('site.dash.chat.title')" class="overflow-hidden">
-                        @if ($farms->count() > 1)
-                            <div class="flex gap-2 overflow-x-auto px-5 pb-3">
-                                @foreach ($farms as $f)
-                                    <a href="{{ request()->fullUrlWithQuery(['farm' => $f->id]) }}#messages"
-                                       @class(['flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold', 'border-ink bg-ink text-white' => $f->is($farm), 'border-line hover:bg-cream' => ! $f->is($farm)])>
-                                        {{ $f->tr('name') }}
-                                        @if ($unread[$f->id] ?? 0)
-                                            <span class="rounded-full bg-harvest px-1.5 text-[10px] text-white">{{ $unread[$f->id] }}</span>
-                                        @endif
-                                    </a>
-                                @endforeach
-                            </div>
-                        @endif
-                        <div class="border-t border-line">
-                            @include('dashboard._chat', [
-                                'chat' => $chat,
-                                'with' => $farm->owner,
-                                'subtitle' => __('site.dash.chat.owner_of', ['farm' => $farm->tr('name')]),
-                            ])
-                        </div>
-                    </x-dash.card>
-                @endif
+                <x-dash.card id="messages" :title="__('site.dash.chat.title')" :action="__('site.dash.chat.open')" :action-href="route('dashboard.messages')" class="overflow-hidden">
+                    @include('dashboard._inbox', ['inbox' => $inbox->take(5), 'open' => null])
+                </x-dash.card>
             </div>
         </div>
     @endif
