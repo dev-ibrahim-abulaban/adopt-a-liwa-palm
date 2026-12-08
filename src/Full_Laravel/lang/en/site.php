@@ -125,6 +125,19 @@ return [
     'map' => [
         'title' => 'Palms of Liwa',
         'search' => 'Search a farm, a variety or a palm number',
+        'search_in' => 'Search in',
+        'category' => [
+            'all' => 'All',
+            'farm' => 'Farm',
+            'variety' => 'Variety',
+            'palm' => 'Palm number',
+        ],
+        'search_by' => [
+            'all' => 'Search a farm, a variety or a palm number',
+            'farm' => 'Search a farm name',
+            'variety' => 'Search a variety, such as Khalas',
+            'palm' => 'Search a palm number, such as LW-001-0042',
+        ],
         'all' => 'All',
         'legend' => 'Palm status',
         'open_palm' => 'Open palm page',

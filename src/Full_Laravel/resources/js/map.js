@@ -173,6 +173,7 @@ export function initMap(el) {
     const section = el.closest('section');
     const card = section.querySelector('[data-palm-card]');
     const searchInput = section.querySelector('[data-map-search]');
+    const categorySelect = section.querySelector('[data-map-category]');
     const empty = section.querySelector('[data-map-empty]');
     let activeFilter = 'all';
 
@@ -201,8 +202,15 @@ export function initMap(el) {
         const shown = [];
         markers.forEach(({ palm, marker }) => {
             const farm = farmsById[palm.f]?.name ?? '';
+            const fields = {
+                farm,
+                variety: palm.v,
+                palm: `${t.palm} ${palm.n} ${palm.c || ''}`,
+            };
+            const category = categorySelect?.value || 'all';
+            const haystack = category === 'all' ? Object.values(fields).join(' ') : fields[category];
             const matches = (activeFilter === 'all' || palm.s === activeFilter)
-                && (!q || `${palm.v} ${t.palm} ${palm.n} ${palm.c || ''} ${farm}`.toLowerCase().includes(q));
+                && (!q || haystack.toLowerCase().includes(q));
             marker.getElement()?.style.setProperty('opacity', matches ? '1' : '0.15');
             if (matches) {
                 shown.push([palm.lat, palm.lng]);
@@ -224,14 +232,20 @@ export function initMap(el) {
     });
 
     let timer;
+    const search = () => {
+        const shown = apply();
+        if (searchInput.value.trim() && shown.length) {
+            map.fitBounds(shown, { padding: [60, 60], maxZoom: 18 });
+        }
+    };
     searchInput.addEventListener('input', () => {
         clearTimeout(timer);
-        timer = setTimeout(() => {
-            const shown = apply();
-            if (searchInput.value.trim() && shown.length) {
-                map.fitBounds(shown, { padding: [60, 60], maxZoom: 18 });
-            }
-        }, 250);
+        timer = setTimeout(search, 250);
+    });
+    categorySelect?.addEventListener('change', () => {
+        searchInput.placeholder = categorySelect.selectedOptions[0]?.dataset.placeholder || searchInput.placeholder;
+        search();
+        searchInput.focus();
     });
 
     return map;
