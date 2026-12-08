@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Actions\RequestAdoption;
+use App\Enums\PalmStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\UserRole;
 use App\Http\Requests\AdoptionRequest;
 use App\Http\Requests\HarvestSignupRequest;
 use App\Models\Adoption;
@@ -11,6 +13,7 @@ use App\Models\Farm;
 use App\Models\HarvestSignup;
 use App\Models\Palm;
 use App\Models\PalmUpdate;
+use App\Support\MapData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -19,10 +22,15 @@ class SiteController extends Controller
     public function home(): View
     {
         $farm = Farm::query()->oldest('id')->first();
+        $palms = Palm::with('farm')->get();
+        $farms = Farm::orderBy('id')->get();
 
         return view('site.home', [
             'farm' => $farm,
-            'palms' => $farm?->palms()->get() ?? collect(),
+            'farms' => $farms,
+            'palms' => $palms->where('status', PalmStatus::Available)->take(6),
+            'map' => MapData::forPalms($palms, $farms),
+            'counts' => $palms->countBy(fn (Palm $p) => $p->status->value),
             'updates' => PalmUpdate::with('palm')->latest()->limit(3)->get(),
         ]);
     }
@@ -41,7 +49,12 @@ class SiteController extends Controller
 
     public function adopt(AdoptionRequest $request, Palm $palm, RequestAdoption $requestAdoption): RedirectResponse
     {
-        $adoption = $requestAdoption($palm, $request->safe()->except('website'));
+        $data = $request->safe()->except('website');
+        // An adopter who is signed in follows the palm from their dashboard.
+        if ($request->user()?->role === UserRole::Adopter) {
+            $data['adopter_id'] = $request->user()->id;
+        }
+        $adoption = $requestAdoption($palm, $data);
 
         return redirect()->route('adoptions.show', $adoption);
     }
