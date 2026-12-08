@@ -4,35 +4,36 @@
         <div id="liwa-map" class="absolute inset-0 z-0" data-map='@json($map)' data-mode="home"></div>
 
         {{-- Search and status filters --}}
-        <div class="pointer-events-none absolute inset-x-3 top-3 z-[500] flex flex-col gap-2 sm:inset-x-auto sm:start-5 sm:top-5 sm:w-[420px]">
-            <div class="pointer-events-auto flex items-stretch rounded-2xl border border-line bg-white shadow-lg shadow-black/5">
-            <label class="relative flex shrink-0 items-center border-e border-line">
-                <span class="sr-only">{{ __('site.map.search_in') }}</span>
-                <select data-map-category class="h-full cursor-pointer appearance-none rounded-s-2xl bg-transparent ps-4 pe-8 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-adopted">
-                    @foreach (['all', 'farm', 'variety', 'palm'] as $category)
-                        <option value="{{ $category }}" data-placeholder="{{ __('site.map.search_by.'.$category) }}">{{ __('site.map.category.'.$category) }}</option>
-                    @endforeach
-                </select>
-                <svg class="pointer-events-none absolute end-3 size-3 text-muted" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 4.5 3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </label>
-            <label class="flex min-w-0 flex-1 items-center gap-2 px-4 py-3">
-                <svg class="size-4 shrink-0 text-muted" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4" stroke-linecap="round"/></svg>
-                <span class="sr-only">{{ __('site.map.search') }}</span>
-                <input type="search" data-map-search placeholder="{{ __('site.map.search') }}" class="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted">
-            </label>
-            </div>
-            <div class="pointer-events-auto flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap" role="group" aria-label="{{ __('site.map.legend') }}">
-                <button type="button" data-filter="all" aria-pressed="true"
-                        class="shrink-0 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold shadow-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white">
-                    {{ __('site.map.all') }} · {{ $total }}
-                </button>
-                @foreach (\App\Enums\PalmStatus::cases() as $status)
-                    <button type="button" data-filter="{{ $status->value }}" aria-pressed="false"
-                            class="flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold shadow-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white">
-                        <span class="size-2 rounded-full" style="background: {{ $status->hex() }}"></span>
-                        {{ $status->getLabel() }} · {{ $counts[$status->value] ?? 0 }}
+        <div class="pointer-events-none absolute inset-x-3 top-3 z-[500] flex flex-col gap-2 sm:inset-x-auto sm:start-5 sm:top-5 sm:w-[480px]">
+            <div class="pointer-events-auto relative flex items-stretch rounded-2xl border border-line bg-white shadow-lg shadow-black/5">
+                <label class="flex min-w-0 flex-1 items-center gap-2 ps-4 pe-2 py-3">
+                    <svg class="size-4 shrink-0 text-muted" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4" stroke-linecap="round"/></svg>
+                    <span class="sr-only">{{ __('site.map.search') }}</span>
+                    <input type="search" data-map-search placeholder="{{ __('site.map.search') }}" class="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted">
+                </label>
+                <div class="flex shrink-0 items-center border-s border-line p-1.5" data-status-menu>
+                    <button type="button" data-status-toggle aria-haspopup="listbox" aria-expanded="false" aria-label="{{ __('site.map.legend') }}"
+                            class="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-cream focus-visible:outline-2 focus-visible:outline-adopted">
+                        <span data-status-dot class="size-2.5 rounded-full bg-ink"></span>
+                        <span data-status-label class="whitespace-nowrap">{{ __('site.map.all') }} · {{ $total }}</span>
+                        <svg class="size-3 text-muted" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 4.5 3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     </button>
-                @endforeach
+                    <ul data-status-list role="listbox" hidden aria-label="{{ __('site.map.legend') }}"
+                        class="absolute end-0 top-full z-10 mt-2 w-60 rounded-2xl border border-line bg-white p-1.5 shadow-xl shadow-black/10">
+                        <li role="option" tabindex="-1" aria-selected="true" data-filter="all" data-color="#1F2A1D"
+                            class="flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-cream focus:bg-cream focus:outline-none aria-selected:font-semibold">
+                            <span class="flex items-center gap-2.5"><span class="size-2.5 rounded-full bg-ink"></span><span data-option-label>{{ __('site.map.all') }}</span></span>
+                            <span class="tabular-nums text-muted" data-option-count>{{ $total }}</span>
+                        </li>
+                        @foreach (\App\Enums\PalmStatus::cases() as $status)
+                            <li role="option" tabindex="-1" aria-selected="false" data-filter="{{ $status->value }}" data-color="{{ $status->hex() }}"
+                                class="flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-cream focus:bg-cream focus:outline-none aria-selected:font-semibold">
+                                <span class="flex items-center gap-2.5"><span class="size-2.5 rounded-full" style="background: {{ $status->hex() }}"></span><span data-option-label>{{ $status->getLabel() }}</span></span>
+                                <span class="tabular-nums text-muted" data-option-count>{{ $counts[$status->value] ?? 0 }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
             </div>
             <p data-map-empty hidden class="pointer-events-auto rounded-xl bg-white px-4 py-2 text-sm text-muted shadow">{{ __('site.map.no_results') }}</p>
         </div>

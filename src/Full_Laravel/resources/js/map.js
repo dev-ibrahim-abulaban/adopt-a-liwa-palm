@@ -117,12 +117,17 @@ export function initMap(el) {
     // A palm ring is as wide as its crown on the ground, so it sits on the tree.
     const resize = () => {
         const zoom = map.getZoom();
-        markers.forEach(({ palm, marker, ring }) => {
+        markers.forEach(({ palm, marker, ring, dim }) => {
             const px = (palm.r || 7) / 2 / metresPerPixel(palm.lat, zoom);
             const radius = Math.max(4, Math.min(60, px));
             const solid = px < 6;
             marker.setRadius(radius);
-            marker.setStyle({ weight: solid ? 1.5 : 3, color: solid ? '#ffffff' : statuses[palm.s].color, fillOpacity: solid ? 1 : 0.18 });
+            marker.setStyle({
+                weight: solid ? 1.5 : 3,
+                color: solid ? '#ffffff' : statuses[palm.s].color,
+                opacity: dim ? 0.15 : 1,
+                fillOpacity: (solid ? 1 : 0.18) * (dim ? 0.15 : 1),
+            });
             ring?.setRadius(radius + 5);
         });
     };
@@ -173,7 +178,6 @@ export function initMap(el) {
     const section = el.closest('section');
     const card = section.querySelector('[data-palm-card]');
     const searchInput = section.querySelector('[data-map-search]');
-    const categorySelect = section.querySelector('[data-map-category]');
     const empty = section.querySelector('[data-map-empty]');
     let activeFilter = 'all';
 
@@ -200,35 +204,66 @@ export function initMap(el) {
     const apply = () => {
         const q = (searchInput.value || '').trim().toLowerCase();
         const shown = [];
-        markers.forEach(({ palm, marker }) => {
+        markers.forEach((entry) => {
+            const { palm } = entry;
             const farm = farmsById[palm.f]?.name ?? '';
-            const fields = {
-                farm,
-                variety: palm.v,
-                palm: `${t.palm} ${palm.n} ${palm.c || ''}`,
-            };
-            const category = categorySelect?.value || 'all';
-            const haystack = category === 'all' ? Object.values(fields).join(' ') : fields[category];
             const matches = (activeFilter === 'all' || palm.s === activeFilter)
-                && (!q || haystack.toLowerCase().includes(q));
-            marker.getElement()?.style.setProperty('opacity', matches ? '1' : '0.15');
+                && (!q || `${palm.v} ${t.palm} ${palm.n} ${palm.c || ''} ${farm}`.toLowerCase().includes(q));
+            entry.dim = !matches;
             if (matches) {
                 shown.push([palm.lat, palm.lng]);
             }
         });
         empty.hidden = shown.length > 0;
+        resize();
         return shown;
     };
 
-    section.querySelectorAll('[data-filter]').forEach((button) => {
-        button.addEventListener('click', () => {
-            activeFilter = button.dataset.filter;
-            section.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
-            apply();
-            if (map.getZoom() < palmZoom) {
-                map.setZoom(palmZoom);
-            }
-        });
+    // Status filter: a dropdown at the end of the search bar, with each status's colour.
+    const menu = section.querySelector('[data-status-menu]');
+    const toggle = menu.querySelector('[data-status-toggle]');
+    const list = menu.querySelector('[data-status-list]');
+    const options = [...list.querySelectorAll('[data-filter]')];
+    const openMenu = (open) => {
+        list.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        if (open) {
+            (options.find((o) => o.getAttribute('aria-selected') === 'true') || options[0]).focus();
+        }
+    };
+    const choose = (option) => {
+        activeFilter = option.dataset.filter;
+        options.forEach((o) => o.setAttribute('aria-selected', String(o === option)));
+        toggle.querySelector('[data-status-dot]').style.background = option.dataset.color;
+        toggle.querySelector('[data-status-label]').textContent =
+            `${option.querySelector('[data-option-label]').textContent} · ${option.querySelector('[data-option-count]').textContent}`;
+        openMenu(false);
+        toggle.focus();
+        apply();
+        if (map.getZoom() < palmZoom) {
+            map.setZoom(palmZoom);
+        }
+    };
+    toggle.addEventListener('click', () => openMenu(list.hidden));
+    options.forEach((option) => option.addEventListener('click', () => choose(option)));
+    list.addEventListener('keydown', (event) => {
+        const i = options.indexOf(document.activeElement);
+        if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            options[Math.min(options.length - 1, i + 1)].focus();
+        } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            options[Math.max(0, i - 1)].focus();
+        } else if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            if (i >= 0) choose(options[i]);
+        } else if (event.key === 'Escape') {
+            openMenu(false);
+            toggle.focus();
+        }
+    });
+    document.addEventListener('click', (event) => {
+        if (!menu.contains(event.target)) openMenu(false);
     });
 
     let timer;
@@ -241,11 +276,6 @@ export function initMap(el) {
     searchInput.addEventListener('input', () => {
         clearTimeout(timer);
         timer = setTimeout(search, 250);
-    });
-    categorySelect?.addEventListener('change', () => {
-        searchInput.placeholder = categorySelect.selectedOptions[0]?.dataset.placeholder || searchInput.placeholder;
-        search();
-        searchInput.focus();
     });
 
     return map;
