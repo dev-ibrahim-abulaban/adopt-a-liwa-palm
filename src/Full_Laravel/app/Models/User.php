@@ -51,6 +51,16 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(Adoption::class, 'adopter_id');
     }
 
+    /** Messages waiting for this user, on their farms or about their palms. */
+    public function unreadMessages(): int
+    {
+        return Message::query()
+            ->whereNull('read_at')
+            ->where('sender_id', '!=', $this->id)
+            ->where(fn ($q) => $q->where('adopter_id', $this->id)->orWhereIn('farm_id', $this->farms()->select('id')))
+            ->count();
+    }
+
     public function isTeam(): bool
     {
         return $this->role === UserRole::Team;

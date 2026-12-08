@@ -15,15 +15,19 @@ use Illuminate\Database\Seeder;
  */
 class SampleFarmSeeder extends Seeder
 {
-    /** slug, English name, Arabic name, area, lat, lng */
+    /**
+     * slug, English name, Arabic name, area, boundary [[lat, lng], ...].
+     * Real palm plots along the Liwa crescent, outlined on Esri World Imagery.
+     * They stay "Sample" until the partner families' own farms replace them.
+     */
     public const FARMS = [
-        ['sample-farm', 'Sample family farm, Liwa', 'مزرعة عائلية تجريبية، ليوا', "Mezaira'a", 23.1412, 53.7868],
-        ['sample-farm-2', 'Sample farm 2', 'مزرعة تجريبية ٢', "Mezaira'a east", 23.1301, 53.8302],
-        ['sample-farm-3', 'Sample farm 3', 'مزرعة تجريبية ٣', 'Mezaira\'a west', 23.1268, 53.7354],
-        ['sample-farm-4', 'Sample farm 4', 'مزرعة تجريبية ٤', 'East Liwa', 23.1036, 53.8957],
-        ['sample-farm-5', 'Sample farm 5', 'مزرعة تجريبية ٥', 'West Liwa', 23.0955, 53.6617],
-        ['sample-farm-6', 'Sample farm 6', 'مزرعة تجريبية ٦', 'East Liwa', 23.0688, 53.9640],
-        ['sample-farm-7', 'Sample farm 7', 'مزرعة تجريبية ٧', 'West Liwa', 23.0602, 53.5905],
+        ['sample-farm', 'Sample family farm, Liwa', 'مزرعة عائلية تجريبية، ليوا', 'West Liwa', [[23.151443, 53.602503], [23.151936, 53.603309], [23.150397, 53.604415], [23.149963, 53.603813]]],
+        ['sample-farm-2', 'Sample farm 2', 'مزرعة تجريبية ٢', "Mezaira'a west", [[23.16709, 53.716606], [23.167633, 53.718558], [23.165778, 53.718933], [23.165462, 53.716981]]],
+        ['sample-farm-3', 'Sample farm 3', 'مزرعة تجريبية ٣', "Mezaira'a", [[23.170187, 53.745909], [23.170808, 53.747828], [23.169054, 53.74829], [23.168542, 53.746413]]],
+        ['sample-farm-4', 'Sample farm 4', 'مزرعة تجريبية ٤', "Mezaira'a east", [[23.141794, 53.837413], [23.14209, 53.838217], [23.140808, 53.839054], [23.140265, 53.837949]]],
+        ['sample-farm-5', 'Sample farm 5', 'مزرعة تجريبية ٥', 'East Liwa', [[23.162153, 53.882861], [23.162074, 53.884233], [23.160555, 53.884062], [23.160624, 53.882807]]],
+        ['sample-farm-6', 'Sample farm 6', 'مزرعة تجريبية ٦', 'East Liwa', [[23.15237, 53.95341], [23.152824, 53.954204], [23.151443, 53.955062], [23.15095, 53.95429]]],
+        ['sample-farm-7', 'Sample farm 7', 'مزرعة تجريبية ٧', 'Hamim road', [[23.108808, 54.04124], [23.109252, 54.042572], [23.107624, 54.043431], [23.10716, 54.042067]]],
     ];
 
     /** English, Arabic, English story, Arabic story */
@@ -36,26 +40,27 @@ class SampleFarmSeeder extends Seeder
         ['Dabbas', 'دباس', 'A common Emirati palm with a generous harvest.', 'صنف إماراتي منتشر بإنتاج وفير.'],
     ];
 
-    public const ROWS = 4;
-
-    public const COLS = 6;
-
     public function run(): void
     {
-        foreach (self::FARMS as $index => [$slug, $en, $ar, $area, $lat, $lng]) {
+        foreach (self::FARMS as $index => [$slug, $en, $ar, $area, $boundary]) {
             $farm = Farm::updateOrCreate(['slug' => $slug], [
                 'name_en' => $en,
                 'name_ar' => $ar,
                 'story_en' => 'A family farm in the Liwa oasis, at the edge of the Empty Quarter. The real family, their story and their photos come after our farm visit.',
                 'story_ar' => 'مزرعة عائلية في واحة ليوا على حافة الربع الخالي. العائلة الحقيقية وقصتها وصورها تأتي بعد زيارتنا للمزرعة.',
                 'location' => "{$area}, Liwa, Al Dhafra, Abu Dhabi",
-                'lat' => $lat,
-                'lng' => $lng,
+                'lat' => round(array_sum(array_column($boundary, 0)) / count($boundary), 7),
+                'lng' => round(array_sum(array_column($boundary, 1)) / count($boundary), 7),
+                'boundary' => $boundary,
                 'payment_link' => null,
                 'is_sample' => true,
             ]);
 
-            $this->palms($farm, $index === 0);
+            // Real palms come from the satellite scan (php artisan palms:scan).
+            // Tests have no network, so they get a stand-in grid instead.
+            if (app()->runningUnitTests()) {
+                $this->testPalms($farm, $index === 0);
+            }
             $this->plan($farm);
         }
 
@@ -69,28 +74,27 @@ class SampleFarmSeeder extends Seeder
         }
     }
 
-    /** A grid of palms around the farm's point, about 20 m apart. */
-    private function palms(Farm $farm, bool $isFirst): void
+    /** 24 palms in a grid inside the boundary, for tests only. */
+    private function testPalms(Farm $farm, bool $isFirst): void
     {
-        $number = 0;
-        for ($row = 0; $row < self::ROWS; $row++) {
-            for ($col = 0; $col < self::COLS; $col++) {
-                $number++;
-                [$en, $ar, $storyEn, $storyAr] = self::VARIETIES[($number - 1) % count(self::VARIETIES)];
-                // The first farm keeps the slugs printed on its QR codes (khalas-1, lulu-2 ...).
-                $slug = $isFirst ? strtolower($en).'-'.$number : "{$farm->slug}-{$number}";
-
-                Palm::updateOrCreate(['slug' => $slug], [
-                    'farm_id' => $farm->id,
-                    'number' => $number,
-                    'variety_en' => $en,
-                    'variety_ar' => $ar,
-                    'story_en' => $storyEn,
-                    'story_ar' => $storyAr,
-                    'lat' => round($farm->lat + (1.5 - $row) * 0.00018, 7),
-                    'lng' => round($farm->lng + ($col - 2.5) * 0.0002, 7),
-                ]);
-            }
+        for ($number = 1; $number <= 24; $number++) {
+            [$en, $ar, $storyEn, $storyAr] = self::VARIETIES[($number - 1) % count(self::VARIETIES)];
+            $row = intdiv($number - 1, 6);
+            $col = ($number - 1) % 6;
+            $code = sprintf('LW-%03d-%04d', $farm->id, $number);
+            Palm::updateOrCreate(['code' => $code], [
+                'farm_id' => $farm->id,
+                'number' => $number,
+                // The first farm keeps the slugs the tests use (khalas-1, lulu-2 ...).
+                'slug' => $isFirst ? strtolower($en).'-'.$number : strtolower($code),
+                'variety_en' => $en,
+                'variety_ar' => $ar,
+                'story_en' => $storyEn,
+                'story_ar' => $storyAr,
+                'lat' => round($farm->lat + (1.5 - $row) * 0.00008, 7),
+                'lng' => round($farm->lng + ($col - 2.5) * 0.00008, 7),
+                'crown_m' => 7,
+            ]);
         }
     }
 

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Support\Satellite\PalmDetector;
+use App\Support\Satellite\TileSource;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -11,7 +13,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(TileSource::class, fn () => TileSource::fromConfig());
+        $this->app->bind(PalmDetector::class, fn () => PalmDetector::fromConfig());
     }
 
     /**

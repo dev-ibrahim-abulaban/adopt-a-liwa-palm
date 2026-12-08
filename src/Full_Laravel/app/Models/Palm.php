@@ -16,8 +16,8 @@ class Palm extends Model
     use HasFactory, HasTranslations;
 
     protected $fillable = [
-        'farm_id', 'slug', 'number', 'variety_en', 'variety_ar', 'story_en', 'story_ar',
-        'age_years', 'photo_path', 'keeper_name', 'lat', 'lng', 'status',
+        'farm_id', 'slug', 'code', 'number', 'variety_en', 'variety_ar', 'story_en', 'story_ar',
+        'age_years', 'photo_path', 'keeper_name', 'lat', 'lng', 'crown_m', 'detected_at', 'status',
     ];
 
     protected $attributes = [
@@ -26,7 +26,7 @@ class Palm extends Model
 
     protected function casts(): array
     {
-        return ['status' => PalmStatus::class, 'lat' => 'float', 'lng' => 'float'];
+        return ['status' => PalmStatus::class, 'lat' => 'float', 'lng' => 'float', 'crown_m' => 'float', 'detected_at' => 'datetime'];
     }
 
     public function getRouteKeyName(): string

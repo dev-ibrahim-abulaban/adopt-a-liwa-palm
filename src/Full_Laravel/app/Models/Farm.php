@@ -14,12 +14,12 @@ class Farm extends Model
     use HasFactory, HasTranslations;
 
     protected $fillable = [
-        'owner_id', 'slug', 'name_en', 'name_ar', 'story_en', 'story_ar', 'location', 'lat', 'lng', 'payment_link', 'is_sample',
+        'owner_id', 'slug', 'name_en', 'name_ar', 'story_en', 'story_ar', 'location', 'lat', 'lng', 'boundary', 'scanned_at', 'scan_source', 'payment_link', 'is_sample',
     ];
 
     protected function casts(): array
     {
-        return ['is_sample' => 'boolean', 'lat' => 'float', 'lng' => 'float'];
+        return ['is_sample' => 'boolean', 'lat' => 'float', 'lng' => 'float', 'boundary' => 'array', 'scanned_at' => 'datetime'];
     }
 
     public function owner(): BelongsTo

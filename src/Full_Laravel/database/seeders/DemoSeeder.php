@@ -47,17 +47,24 @@ class DemoSeeder extends Seeder
 
         $first = $farms->first();
         $second = $farms->get(1);
+        $pick = fn (Farm $farm, int $nth) => $farm->palms()->orderBy('number')->skip($nth - 1)->first();
+        if (! $pick($first, 12) || ! $pick($second, 3)) {
+            $this->command?->warn('No palms yet: run php artisan palms:scan, then php artisan db:seed --class=DemoSeeder.');
+
+            return;
+        }
+        $mine = [$pick($first, 12), $pick($first, 8), $pick($second, 3)];
 
         // The demo adopter's palms: one at harvest time, one growing, one on another farm.
-        $this->adopt($first->palms()->where('number', 12)->first(), $adopter, PalmStatus::Harvest, 21);
-        $this->adopt($first->palms()->where('number', 8)->first(), $adopter, PalmStatus::Adopted, 19);
-        $this->adopt($second->palms()->where('number', 3)->first(), $adopter, PalmStatus::Adopted, 6);
+        $this->adopt($mine[0], $adopter, PalmStatus::Harvest, 21);
+        $this->adopt($mine[1], $adopter, PalmStatus::Adopted, 19);
+        $this->adopt($mine[2], $adopter, PalmStatus::Adopted, 6);
 
         // Sample visitors without accounts, so every farm shows each status.
         $visitor = 0;
         Palm::with('farm')->where('status', PalmStatus::Available)->orderBy('id')->get()
             ->each(function (Palm $palm) use (&$visitor) {
-                // Palms 1 to 6 on the first farm stay free for the adoption demo.
+                // The first palms on the first farm stay free for the adoption demo.
                 if ($palm->farm->slug === 'sample-farm' && $palm->number <= 6) {
                     return;
                 }
@@ -73,22 +80,22 @@ class DemoSeeder extends Seeder
                 }
             });
 
-        $this->conversation($first, $owner, $adopter, palmNumber: 12);
-        $this->conversation($second, $second->owner, $adopter, palmNumber: 3, short: true);
+        $this->conversation($first, $owner, $adopter, $mine[0]);
+        $this->conversation($second, $second->owner, $adopter, $mine[2], short: true);
 
         PalmUpdate::create([
             'farm_id' => $first->id,
-            'palm_id' => $first->palms()->where('number', 12)->value('id'),
+            'palm_id' => $mine[0]->id,
             'author_id' => $keeper->id,
-            'text_en' => 'Sample update: the bunches on Palm 12 turned yellow. Picking starts on Saturday.',
-            'text_ar' => 'تحديث تجريبي: اصفرّت عذوق النخلة ١٢. يبدأ الجني يوم السبت.',
+            'text_en' => 'Sample update: the bunches on this palm turned yellow. Picking starts on Saturday.',
+            'text_ar' => 'تحديث تجريبي: اصفرّت عذوق هذه النخلة. يبدأ الجني يوم السبت.',
         ]);
         PalmUpdate::create([
             'farm_id' => $first->id,
-            'palm_id' => $first->palms()->where('number', 8)->value('id'),
+            'palm_id' => $mine[1]->id,
             'author_id' => $keeper->id,
-            'text_en' => 'Sample update: the keeper watered Palm 8 and tied up its bunches.',
-            'text_ar' => 'تحديث تجريبي: سقى الراعي النخلة ٨ وربط عذوقها.',
+            'text_en' => 'Sample update: the keeper watered this palm and tied up its bunches.',
+            'text_ar' => 'تحديث تجريبي: سقى الراعي هذه النخلة وربط عذوقها.',
         ]);
     }
 
@@ -126,9 +133,8 @@ class DemoSeeder extends Seeder
         $palm->update(['status' => $status]);
     }
 
-    private function conversation(Farm $farm, User $owner, User $adopter, int $palmNumber, bool $short = false): void
+    private function conversation(Farm $farm, User $owner, User $adopter, Palm $palm, bool $short = false): void
     {
-        $palm = $farm->palms()->where('number', $palmNumber)->first();
         $lines = $short
             ? [
                 [$owner, 'Welcome! Your palm is doing well. The keeper sends photos every week.', 180],
@@ -136,12 +142,12 @@ class DemoSeeder extends Seeder
             ]
             : [
                 [$owner, 'Welcome to the farm! I am the owner. Ask me anything about your palms.', 2800],
-                [$adopter, 'Thank you! How is Palm 12 doing?', 2790],
+                [$adopter, 'Thank you! How is my palm doing?', 2790],
                 [$owner, 'It is healthy. We pollinated it last week.', 2700],
                 [$adopter, 'Salam! Are the dates turning yellow yet?', 95],
                 [$owner, 'Yes, the first bunches are turning yellow (Bisr). The keeper sent a photo in the updates.', 70],
                 ['status', PalmStatus::Harvest->value, 60],
-                [$owner, 'Picking starts on Saturday. We expect about 40 kg from Palm 12.', 58],
+                [$owner, 'Picking starts on Saturday. We expect about 40 kg from your palm.', 58],
                 [$adopter, 'Amazing! Can I come to the harvest?', 40],
             ];
 
