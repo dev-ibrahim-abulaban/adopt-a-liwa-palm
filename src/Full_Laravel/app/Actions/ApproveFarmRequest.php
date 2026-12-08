@@ -23,20 +23,25 @@ class ApproveFarmRequest
         if ($request->status !== FarmRequest::PENDING) {
             throw ValidationException::withMessages(['request' => __('site.register.already_reviewed')]);
         }
-        if (User::where('email', $request->email)->exists()) {
+        // A claim from the dashboard already has its account; an old sign-up request gets one now.
+        if (! $request->user_id && User::where('email', $request->email)->exists()) {
             throw ValidationException::withMessages(['request' => __('site.register.email_taken')]);
         }
 
         return DB::transaction(function () use ($request, $by) {
-            $owner = new User(['name' => $request->name, 'email' => $request->email, 'phone' => $request->phone, 'role' => UserRole::Family]);
-            // Already hashed when the owner sent the request.
-            $owner->forceFill(['password' => $request->getRawOriginal('password')])->save();
-
-            [$lat, $lng] = $request->centre();
             $plot = $request->plot_id ? Farm::lockForUpdate()->find($request->plot_id) : null;
             if ($request->plot_id && (! $plot || $plot->owner_id !== null)) {
                 throw ValidationException::withMessages(['request' => __('site.plots.claimed')]);
             }
+
+            $owner = $request->user;
+            if (! $owner) {
+                $owner = new User(['name' => $request->name, 'email' => $request->email, 'phone' => $request->phone, 'role' => UserRole::Family]);
+                // Already hashed when the owner sent the request.
+                $owner->forceFill(['password' => $request->getRawOriginal('password')])->save();
+            }
+
+            [$lat, $lng] = $request->centre();
             if ($plot) {
                 // The owner claims the plot found by satellite: it keeps its number and palms.
                 $plot->update([

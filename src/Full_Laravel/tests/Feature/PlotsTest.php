@@ -15,6 +15,8 @@ use Database\Seeders\DemoSeeder;
 use Database\Seeders\SampleFarmSeeder;
 use GdImage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -157,17 +159,44 @@ class PlotsTest extends TestCase
         $this->assertSame(0, $palm->adoptions()->count());
         auth()->logout();
 
-        // The owner picks plot 7 instead of drawing; a plot number that is not free is refused.
-        $form = ['name' => 'Plot Owner', 'email' => 'plot@example.test', 'phone' => '+971500000009',
-            'password' => 'long-enough-1', 'password_confirmation' => 'long-enough-1', 'farm_name' => 'Al Nakheel', 'area' => 'Mezaira\'a'];
-        $this->get('/en/register?as=owner&plot=7')->assertOk()->assertSee('Choose your plot');
-        $this->post('/en/register/owner', [...$form, 'plot_number' => 999])->assertSessionHasErrors('plot_number');
-        $this->post('/en/register/owner', $form)->assertSessionHasErrors('boundary');
-        $this->post('/en/register/owner', [...$form, 'plot_number' => 7])->assertSessionHasNoErrors();
+        // The plot and its palm are not on the public map until an owner is approved.
+        $this->assertNotContains('Plot 7', collect($this->get('/en')->viewData('map')['farms'])->pluck('name')->all());
+        $box = '22.899,53.499,22.902,53.502';
+        $this->assertSame([], $this->getJson("/en/map/palms?bbox={$box}")->json('palms'));
+        $this->assertSame([], $this->getJson('/en/map/palms?q=LW-TEST-0001')->json('palms'));
 
-        $request = FarmRequest::firstWhere('email', 'plot@example.test');
+        // Owners sign up with an account only, then claim plot 7 in the dashboard with proof.
+        Storage::fake('local');
+        $this->get('/en/register?as=owner')->assertOk()->assertDontSee('Choose your plot');
+        $owner = User::create(['name' => 'Plot Owner', 'email' => 'plot@example.test', 'phone' => '+971500000009', 'password' => 'long-enough-1', 'role' => UserRole::Family]);
+        $rival = User::create(['name' => 'Rival', 'email' => 'rival@example.test', 'phone' => '1', 'password' => 'long-enough-1', 'role' => UserRole::Family]);
+        $claim = fn (int $n) => ['plot_number' => $n, 'farm_name' => 'Al Nakheel', 'area' => 'Mezaira\'a', 'proof' => UploadedFile::fake()->image('deed.jpg')];
+
+        $this->actingAs($owner)->post('/en/dashboard/claim', $claim(999))->assertSessionHasErrors('plot_number');
+        $this->post('/en/dashboard/claim', $claim(7))->assertSessionHasNoErrors();
+        $this->post('/en/dashboard/claim', $claim(7))->assertSessionHasErrors('plot_number');
+        // Someone else cannot claim the same plot while it waits.
+        $this->actingAs($rival)->post('/en/dashboard/claim', $claim(7))->assertSessionHasErrors('plot_number');
+        $this->assertSame(1, FarmRequest::count());
+
+        $request = FarmRequest::sole();
         $this->assertSame($plot->id, $request->plot_id);
         $this->assertSame($plot->boundary, $request->boundary);
+        // The proof is private: not under public storage, and only the team and the claimant can open it.
+        $this->assertStringStartsWith('proofs/'.$owner->id.'/', $request->proof_path);
+        $this->get("/en/dashboard/farm-requests/{$request->id}/proof")->assertForbidden();
+        auth()->logout();
+        $this->get("/en/dashboard/farm-requests/{$request->id}/proof")->assertRedirect('/en/login');
+        $this->actingAs($owner)->get("/en/dashboard/farm-requests/{$request->id}/proof")->assertOk();
+
+        // The team rejects with a reason; the owner sees it and can claim again.
+        $admin = User::firstWhere('role', UserRole::Team);
+        $this->actingAs($admin)->post("/en/dashboard/farm-requests/{$request->id}/reject", [])->assertSessionHasErrors('reason');
+        $this->post("/en/dashboard/farm-requests/{$request->id}/reject", ['reason' => 'The deed is for another plot.'])->assertSessionHas('status');
+        $this->assertSame(FarmRequest::REJECTED, $request->fresh()->status);
+        $this->actingAs($owner)->get('/en/dashboard/claim')->assertSee('The deed is for another plot.')->assertSee('name="proof"', false);
+        $this->post('/en/dashboard/claim', $claim(7))->assertSessionHasNoErrors();
+        $request = FarmRequest::where('status', FarmRequest::PENDING)->sole();
 
         $farm = (new ApproveFarmRequest)($request, User::firstWhere('role', UserRole::Team));
         $this->assertSame($plot->id, $farm->id);
@@ -176,6 +205,10 @@ class PlotsTest extends TestCase
         $this->assertNotNull($plot->claimed_at);
         $this->assertSame('Al Nakheel', $plot->name_en);
         $this->assertSame('plot@example.test', $plot->owner->email);
+        $this->assertSame(1, User::where('email', 'plot@example.test')->count());
+        // Now the plot and its palm are on the public map.
+        $this->assertContains('Al Nakheel', collect($this->get('/en')->viewData('map')['farms'])->pluck('name')->all());
+        $this->assertSame([$palm->id], array_column($this->getJson("/en/map/palms?bbox={$box}")->json('palms'), 'id'));
         $this->assertTrue($plot->acceptsAdoptions());
         $this->assertSame(1, $plot->palms()->count());
 
@@ -186,7 +219,7 @@ class PlotsTest extends TestCase
         $this->assertSame(1, $palm->adoptions()->count());
 
         // A second request for the same plot cannot be approved.
-        $other = FarmRequest::create([...$form, 'email' => 'late@example.test', 'boundary' => $plot->boundary, 'plot_id' => $plot->id, 'status' => FarmRequest::PENDING]);
+        $other = FarmRequest::create(['user_id' => $rival->id, 'name' => 'Late', 'phone' => '1', 'farm_name' => 'Late farm', 'email' => 'late@example.test', 'boundary' => $plot->boundary, 'plot_id' => $plot->id, 'status' => FarmRequest::PENDING]);
         $this->expectException(ValidationException::class);
         (new ApproveFarmRequest)($other, User::firstWhere('role', UserRole::Team));
     }

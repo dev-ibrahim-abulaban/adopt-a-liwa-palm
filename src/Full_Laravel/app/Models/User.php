@@ -46,6 +46,12 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /** Palms this user adopted with their account. */
+    /** Plot claims sent from the dashboard, newest first. */
+    public function farmRequests(): HasMany
+    {
+        return $this->hasMany(FarmRequest::class)->latest('id');
+    }
+
     public function adoptions(): HasMany
     {
         return $this->hasMany(Adoption::class, 'adopter_id');

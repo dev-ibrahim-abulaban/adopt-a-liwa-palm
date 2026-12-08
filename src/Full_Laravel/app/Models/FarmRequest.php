@@ -15,13 +15,24 @@ class FarmRequest extends Model
 
     public const REJECTED = 'rejected';
 
-    protected $fillable = ['name', 'email', 'phone', 'password', 'farm_name', 'area', 'plot_id', 'boundary', 'note', 'status', 'farm_id', 'reviewed_by', 'reviewed_at'];
+    protected $fillable = ['user_id', 'name', 'email', 'phone', 'password', 'farm_name', 'area', 'plot_id', 'boundary', 'note', 'proof_path', 'proof_name', 'status', 'reject_reason', 'farm_id', 'reviewed_by', 'reviewed_at'];
 
     protected $hidden = ['password'];
 
     protected function casts(): array
     {
         return ['boundary' => 'array', 'password' => 'hashed', 'reviewed_at' => 'datetime'];
+    }
+
+    /** The account that sent the claim (requests from the old sign-up form have none). */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === self::PENDING;
     }
 
     public function farm(): BelongsTo

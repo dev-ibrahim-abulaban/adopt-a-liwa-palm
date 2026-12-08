@@ -15,6 +15,8 @@ use Database\Seeders\DemoSeeder;
 use Database\Seeders\SampleFarmSeeder;
 use GdImage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 use Tests\Unit\PalmDetectorTest;
 
@@ -71,29 +73,54 @@ class RegistrationAndScanTest extends TestCase
         ])->assertRedirect('/en/dashboard');
     }
 
-    public function test_a_farm_owner_requests_the_admin_approves_and_the_scan_finds_the_palms(): void
+    public function test_a_farm_owner_signs_up_claims_a_plot_and_the_admin_approves_and_scans(): void
     {
-        $this->get('/en/register?as=owner')->assertOk()->assertSee('Outline your farm');
+        Storage::fake('local');
+        $plot = Farm::create([
+            'slug' => 'plot-501', 'name_en' => 'Plot 501', 'name_ar' => 'أرض رقم 501', 'location' => 'Liwa',
+            'lat' => 23.1495, 'lng' => 53.60055, 'plot_number' => 501, 'is_sample' => false, 'boundary' => self::BOUNDARY,
+        ]);
+
+        // The public sign-up is only an account: no map, no plot.
+        $this->get('/en/register?as=owner')->assertOk()->assertSee('upload proof of ownership')->assertDontSee('data-draw', false);
         $this->post('/en/register/owner', [
             'name' => 'Owner Request', 'email' => 'newowner@example.test', 'phone' => '+971500000001',
             'password' => 'long-enough-1', 'password_confirmation' => 'long-enough-1',
-            'farm_name' => 'New palm farm', 'area' => 'Hamim', 'boundary' => json_encode(self::BOUNDARY),
-        ])->assertRedirect()->assertSessionHas('owner_sent');
+        ])->assertRedirect('/en/dashboard/claim');
+        $owner = User::firstWhere('email', 'newowner@example.test');
+        $this->assertSame(UserRole::Family, $owner->role);
+        $this->assertAuthenticatedAs($owner);
+
+        // In the dashboard the owner picks the plot and sends proof.
+        $this->get('/en/dashboard')->assertOk()->assertSee('Claim your plot')->assertSee('data-plots', false);
+        $this->get('/en/dashboard/farm')->assertNotFound();
+        $this->post('/en/dashboard/claim', ['plot_number' => 501, 'farm_name' => 'New palm farm', 'area' => 'Hamim',
+            'proof' => UploadedFile::fake()->create('title-deed.pdf', 120, 'application/pdf')])
+            ->assertRedirect('/en/dashboard/claim')->assertSessionHasNoErrors();
 
         $request = FarmRequest::sole();
         $this->assertSame(FarmRequest::PENDING, $request->status);
-        $this->post('/en/login', ['email' => 'newowner@example.test', 'password' => 'long-enough-1'])->assertSessionHasErrors('email');
+        $this->assertSame($owner->id, $request->user_id);
+        $this->assertSame($plot->id, $request->plot_id);
+        Storage::disk('local')->assertExists($request->proof_path);
+        $this->get('/en/dashboard/claim')->assertSee('Waiting for approval')->assertDontSee('name="proof"', false);
+        // Not on the public map yet.
+        $this->assertNotContains('Plot 501', collect($this->get('/en')->viewData('map')['farms'])->pluck('name')->all());
 
         $admin = User::firstWhere('email', 'admin@example.test');
-        $this->actingAs($admin)->get('/en/dashboard')->assertSee('New palm farm')->assertSee('Approve and scan');
+        $this->actingAs($admin)->get('/en/dashboard/requests')->assertOk()->assertSee('New palm farm')->assertSee('Open the proof')->assertSee('Plot 501');
+        $this->get("/en/dashboard/farm-requests/{$request->id}/proof")->assertOk();
         $this->actingAs(User::firstWhere('email', 'owner@example.test'))
             ->post("/en/dashboard/farm-requests/{$request->id}/approve")->assertForbidden();
+        $this->get("/en/dashboard/farm-requests/{$request->id}/proof")->assertForbidden();
 
         $this->actingAs($admin)->post("/en/dashboard/farm-requests/{$request->id}/approve")->assertSessionHas('status');
 
-        $farm = Farm::firstWhere('name_en', 'New palm farm');
+        $farm = $plot->fresh();
         $this->assertSame(FarmRequest::APPROVED, $request->fresh()->status);
-        $this->assertSame('newowner@example.test', $farm->owner->email);
+        $this->assertSame('New palm farm', $farm->name_en);
+        $this->assertSame($owner->id, $farm->owner_id);
+        $this->assertSame(1, User::where('email', 'newowner@example.test')->count());
         $this->assertNotNull($farm->scanned_at);
         // About 110 m / 9 m per palm on each side.
         $this->assertGreaterThan(100, $farm->palms()->count());
@@ -101,20 +128,29 @@ class RegistrationAndScanTest extends TestCase
         foreach ($farm->palms as $palm) {
             $this->assertTrue(WebMercator::inside($palm->lat, $palm->lng, self::BOUNDARY));
         }
+        // Now the farm is on the public map, with its palms.
+        $this->assertContains('New palm farm', collect($this->get('/en')->viewData('map')['farms'])->pluck('name')->all());
 
-        $this->post('/en/logout');
-        $this->post('/en/login', ['email' => 'newowner@example.test', 'password' => 'long-enough-1'])->assertRedirect('/en/dashboard');
-        $this->get('/en/dashboard')->assertOk()->assertSee('New palm farm')->assertSee('Scan again');
+        $this->actingAs($owner)->get('/en/dashboard')->assertOk()->assertSee('New palm farm')->assertSee('Scan again');
+        $this->get('/en/dashboard/claim')->assertSee('is your farm now');
     }
 
-    public function test_farm_requests_must_be_drawn_in_the_uae_and_farm_sized(): void
+    public function test_a_claim_needs_a_free_plot_and_proof(): void
     {
-        $base = ['name' => 'A', 'email' => 'a@example.test', 'phone' => '1', 'password' => 'long-enough-1', 'password_confirmation' => 'long-enough-1', 'farm_name' => 'F'];
-        $this->post('/en/register/owner', $base)->assertSessionHasErrors('boundary');
-        $this->post('/en/register/owner', [...$base, 'boundary' => json_encode([[48.85, 2.35], [48.86, 2.35], [48.86, 2.36]])])
-            ->assertSessionHasErrors('boundary.0.0');
-        $this->post('/en/register/owner', [...$base, 'boundary' => json_encode([[23.0, 53.0], [23.0, 54.0], [23.5, 54.0]])])
-            ->assertSessionHasErrors('boundary');
+        Storage::fake('local');
+        $owner = User::create(['name' => 'A', 'email' => 'a@example.test', 'phone' => '1', 'password' => 'long-enough-1', 'role' => UserRole::Family]);
+        Farm::create(['slug' => 'plot-502', 'name_en' => 'Plot 502', 'name_ar' => 'أرض رقم 502', 'location' => 'Liwa',
+            'lat' => 23.1495, 'lng' => 53.60055, 'plot_number' => 502, 'is_sample' => false, 'boundary' => self::BOUNDARY]);
+        $base = ['plot_number' => 502, 'farm_name' => 'F'];
+        $pdf = fn () => UploadedFile::fake()->create('deed.pdf', 50, 'application/pdf');
+
+        $this->actingAs($owner)->post('/en/dashboard/claim', $base)->assertSessionHasErrors('proof');
+        $this->post('/en/dashboard/claim', [...$base, 'proof' => UploadedFile::fake()->create('run.exe', 10)])->assertSessionHasErrors('proof');
+        $this->post('/en/dashboard/claim', [...$base, 'plot_number' => 999, 'proof' => $pdf()])->assertSessionHasErrors('plot_number');
+        $this->assertSame(0, FarmRequest::count());
+
+        // Adopters cannot claim plots.
+        $this->actingAs(User::firstWhere('role', UserRole::Adopter))->post('/en/dashboard/claim', [...$base, 'proof' => $pdf()])->assertForbidden();
         $this->assertSame(0, FarmRequest::count());
     }
 

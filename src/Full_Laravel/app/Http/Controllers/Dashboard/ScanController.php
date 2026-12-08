@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Actions\ApproveFarmRequest;
+use App\Actions\RejectFarmRequest;
 use App\Actions\ScanFarm;
 use App\Http\Controllers\Controller;
 use App\Models\Farm;
@@ -24,12 +25,12 @@ class ScanController extends Controller
         return $this->scanAndReport($farm, __('site.dash.requests.approved', ['farm' => $farm->name_en]));
     }
 
-    public function reject(Request $request, FarmRequest $farmRequest): RedirectResponse
+    public function reject(Request $request, FarmRequest $farmRequest, RejectFarmRequest $reject): RedirectResponse
     {
         abort_unless($request->user()->isTeam(), 403);
-        abort_unless($farmRequest->status === FarmRequest::PENDING, 422);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
 
-        $farmRequest->update(['status' => FarmRequest::REJECTED, 'reviewed_by' => $request->user()->id, 'reviewed_at' => now()]);
+        $reject($farmRequest, $request->user(), $data['reason']);
 
         return back()->with('status', __('site.dash.requests.rejected', ['farm' => $farmRequest->farm_name]));
     }
