@@ -15,7 +15,7 @@ class FarmRequest extends Model
 
     public const REJECTED = 'rejected';
 
-    protected $fillable = ['name', 'email', 'phone', 'password', 'farm_name', 'area', 'boundary', 'note', 'status', 'farm_id', 'reviewed_by', 'reviewed_at'];
+    protected $fillable = ['name', 'email', 'phone', 'password', 'farm_name', 'area', 'plot_id', 'boundary', 'note', 'status', 'farm_id', 'reviewed_by', 'reviewed_at'];
 
     protected $hidden = ['password'];
 
@@ -27,6 +27,12 @@ class FarmRequest extends Model
     public function farm(): BelongsTo
     {
         return $this->belongsTo(Farm::class);
+    }
+
+    /** The plot the owner picked on the map, if they did not draw their farm. */
+    public function plot(): BelongsTo
+    {
+        return $this->belongsTo(Farm::class, 'plot_id');
     }
 
     public function reviewer(): BelongsTo

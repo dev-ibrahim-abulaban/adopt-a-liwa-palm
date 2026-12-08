@@ -21,6 +21,10 @@ class PalmDetector
      * @param  float  $minScore  weakest peak that still counts (0-255 scale)
      * @param  float  $greenWeight  how much greenness adds to darkness
      * @param  float  $minGreen  peaks with less mean greenness are shadows or buildings
+     * @param  float  $shadowWeight  how much a dark pixel that is greyer than the sand counts:
+     *                               1 (default) counts them fully: in dense farms the median green is canopy, not sand
+     * @param  float  $minContrast  a peak must stand this much (as a share of its score) above the
+     *                              ring around it, which drops peaks in the gaps between crowns
      */
     public function __construct(
         public readonly float $crownM = 5.5,
@@ -28,13 +32,16 @@ class PalmDetector
         public readonly float $minScore = 30.0,
         public readonly float $greenWeight = 2.0,
         public readonly float $minGreen = -6.0,
+        public readonly float $shadowWeight = 1.0,
+        public readonly float $minContrast = 0.08,
     ) {}
 
     public static function fromConfig(): self
     {
         $c = config('palm.detect');
 
-        return new self($c['crown_m'], $c['min_spacing_m'], $c['min_score'], $c['green_weight'], $c['min_green']);
+        return new self($c['crown_m'], $c['min_spacing_m'], $c['min_score'], $c['green_weight'], $c['min_green'],
+            $c['shadow_weight'] ?? 1.0, $c['min_contrast'] ?? 0.08);
     }
 
     /**
@@ -70,7 +77,10 @@ class PalmDetector
 
         $score = [];
         for ($i = 0; $i < $n; $i++) {
-            $score[] = max(0.0, $sand - $lum[$i]) + $this->greenWeight * max(0.0, $green[$i] - $sandGreen);
+            $g = $green[$i] - $sandGreen;
+            // A dark pixel greyer than the sand is most likely a shadow: it counts less.
+            $dark = max(0.0, $sand - $lum[$i]) * ($g < 0 ? $this->shadowWeight : 1.0);
+            $score[] = $dark + $this->greenWeight * max(0.0, $g);
         }
 
         $crownPx = max(2.0, $this->crownM / $metresPerPixel);
@@ -81,12 +91,27 @@ class PalmDetector
         $peakRadius = max(1, intdiv($spacingPx, 2));
         $maxed = $this->maxFilter($smooth, $w, $h, $peakRadius);
 
+        // The ring a crown's radius away: on a crown it falls on the edge or the gaps, and in a
+        // gap between crowns it falls on the crowns themselves.
+        $ringR = max(2.0, $crownPx * 0.7);
+        $ring = [];
+        for ($k = 0; $k < 12; $k++) {
+            $ring[] = [(int) round($ringR * cos($k * M_PI / 6)), (int) round($ringR * sin($k * M_PI / 6))];
+        }
+
         $peaks = [];
         for ($y = 1; $y < $h - 1; $y++) {
             for ($x = 1; $x < $w - 1; $x++) {
                 $i = $y * $w + $x;
                 if ($smooth[$i] >= $this->minScore && $smooth[$i] >= $maxed[$i]
                     && $this->minGreen <= $greenSmooth[$i] - $sandGreen) {
+                    $around = 0.0;
+                    foreach ($ring as [$dx, $dy]) {
+                        $around += $smooth[min($h - 1, max(0, $y + $dy)) * $w + min($w - 1, max(0, $x + $dx))];
+                    }
+                    if ($this->minContrast * $smooth[$i] > $smooth[$i] - $around / 12) {
+                        continue;
+                    }
                     $peaks[] = [$x, $y, $smooth[$i]];
                 }
             }
