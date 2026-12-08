@@ -43,6 +43,12 @@ class Farm extends Model
             : $this->tr('name');
     }
 
+    /** Farms on the public map: sample and drawn farms, and plots an owner has claimed. */
+    public function scopeOnMap(Builder $query): void
+    {
+        $query->where(fn ($q) => $q->whereNull('plot_number')->orWhereNotNull('owner_id'));
+    }
+
     public function scopeUnclaimedPlots(Builder $query): void
     {
         $query->whereNotNull('plot_number')->whereNull('owner_id');

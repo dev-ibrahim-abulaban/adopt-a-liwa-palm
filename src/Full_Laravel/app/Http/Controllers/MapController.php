@@ -28,7 +28,8 @@ class MapController extends Controller
             'q' => ['nullable', 'string', 'max:60'],
         ]);
 
-        $query = Palm::query()->with('farm')->whereNotNull('lat');
+        // Only palms on approved farms: a plot without an owner is not on the public map.
+        $query = Palm::query()->with('farm')->whereNotNull('lat')->whereHas('farm', fn ($f) => $f->onMap());
 
         if ($request->filled('bbox')) {
             [$south, $west, $north, $east] = array_map('floatval', explode(',', $request->string('bbox')));
@@ -42,8 +43,7 @@ class MapController extends Controller
         if ($request->filled('q')) {
             $q = trim((string) $request->string('q'));
             $farmIds = Farm::query()
-                ->where(fn ($f) => $f->where('name_en', 'like', "%{$q}%")->orWhere('name_ar', 'like', "%{$q}%")
-                    ->when(ctype_digit($q), fn ($f) => $f->orWhere('plot_number', (int) $q)))
+                ->where(fn ($f) => $f->where('name_en', 'like', "%{$q}%")->orWhere('name_ar', 'like', "%{$q}%"))
                 ->pluck('id');
             $query->where(fn ($p) => $p->where('code', 'like', "%{$q}%")
                 ->orWhere('variety_en', 'like', "%{$q}%")->orWhere('variety_ar', 'like', "%{$q}%")

@@ -53,7 +53,7 @@
                     @if (! $farm->acceptsAdoptions())
                         <p class="mt-3 text-stone-700">{{ __('site.plots.unclaimed_note') }}</p>
                         @guest
-                            <a href="{{ route('register', ['as' => 'owner', 'plot' => $farm->plot_number]) }}" class="mt-4 inline-block rounded-full border border-line px-5 py-2.5 text-sm font-semibold hover:bg-cream">{{ __('site.plots.owner_cta') }}</a>
+                            <a href="{{ route('register', ['as' => 'owner']) }}" class="mt-4 inline-block rounded-full border border-line px-5 py-2.5 text-sm font-semibold hover:bg-cream">{{ __('site.plots.owner_cta') }}</a>
                         @endguest
                     @elseif (! $palm->isAvailable())
                         <p class="mt-3 text-stone-700">{{ __('site.palm.taken') }}</p>

@@ -21,13 +21,15 @@ class SiteController extends Controller
 {
     public function home(): View
     {
-        // Farms and plots only: the map loads the palms in view as the visitor zooms in.
-        $farms = Farm::orderBy('id')->get();
+        // Approved farms only (plots without an owner stay off the public map), and no palms:
+        // the map loads the palms in view as the visitor zooms in.
+        $farms = Farm::onMap()->orderBy('id')->get();
 
         return view('site.home', [
             'farms' => $farms,
             'map' => MapData::forHome($farms),
-            'counts' => Palm::query()->toBase()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
+            'counts' => Palm::query()->whereIn('farm_id', $farms->pluck('id'))->toBase()
+                ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
         ]);
     }
 

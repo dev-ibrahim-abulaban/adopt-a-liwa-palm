@@ -9,9 +9,7 @@ import L from 'leaflet';
 
 const PALM_ZOOM = 15;
 const MINI_PALM_ZOOM = 14;
-// Home map: plot outlines from zoom 11, their numbers from 15, palms (loaded as you move) from 16.
-const OUTLINE_ZOOM = 11;
-const PLOT_LABEL_ZOOM = 15;
+// Home map: farm pins when zoomed out, palms (loaded as you move) from zoom 16.
 const LAZY_PALM_ZOOM = 16;
 
 const MAX_ZOOM = 21;
@@ -95,31 +93,17 @@ export function initMap(el) {
             .addTo(pinLayer);
     });
 
-    // Each farm's boundary, as drawn by its owner or found on the satellite image.
-    farms.filter((f) => Array.isArray(f.b) && f.b.length > 2).forEach((farm) => {
-        const unclaimed = farm.plot && !farm.open;
-        const shape = L.polygon(farm.b, unclaimed
-            ? { color: '#ffffff', weight: 1.5, opacity: 0.85, fillColor: '#ffffff', fillOpacity: 0.04, interactive: mode === 'home' }
-            : { color: '#ffffff', weight: 2, dashArray: '6 6', fill: false, interactive: false });
-        if (unclaimed && mode === 'home') {
-            shape.bindTooltip(`${escapeHtml(farm.name)} · ${escapeHtml(t.unclaimed)} · ${total(farm)} ${escapeHtml(t.palms)}`, { sticky: true });
-            shape.on('click', () => map.getZoom() < LAZY_PALM_ZOOM && map.flyToBounds(farm.b, { padding: [30, 30], maxZoom: 18, duration: 0.6 }));
-        }
-        shape.addTo(outlineLayer);
-
-        if (unclaimed) {
-            L.tooltip({ permanent: true, direction: 'center', className: 'plot-label', interactive: false })
-                .setLatLng([farm.lat, farm.lng])
-                .setContent(String(farm.plot))
-                .addTo(labelLayer);
-        } else {
+    // Dashboard maps: each farm's boundary and name. The home map shows only the palms (and pins when zoomed out).
+    if (!lazy) {
+        farms.filter((f) => Array.isArray(f.b) && f.b.length > 2).forEach((farm) => {
+            L.polygon(farm.b, { color: '#ffffff', weight: 2, dashArray: '6 6', fill: false, interactive: false }).addTo(outlineLayer);
             const top = Math.max(...farm.b.map((p) => p[0]));
             L.tooltip({ permanent: true, direction: 'top', className: 'farm-label', offset: [0, -4] })
                 .setLatLng([top, farm.lng])
                 .setContent(`${escapeHtml(farm.name)}${farm.sample ? ` · ${escapeHtml(t.sample)}` : ''}`)
                 .addTo(labelLayer);
-        }
-    });
+        });
+    }
 
     // A palm ring is as wide as its crown on the ground, so it sits on the tree.
     const style = (entry, zoom) => {
@@ -203,9 +187,7 @@ export function initMap(el) {
     const sync = () => {
         const zoom = map.getZoom();
         if (lazy) {
-            show(pinLayer, zoom < PLOT_LABEL_ZOOM);
-            show(outlineLayer, zoom >= OUTLINE_ZOOM);
-            show(labelLayer, zoom >= PLOT_LABEL_ZOOM);
+            show(pinLayer, zoom < LAZY_PALM_ZOOM);
         } else {
             show(pinLayer, zoom < palmZoom);
             show(outlineLayer, zoom >= palmZoom);
@@ -273,14 +255,11 @@ export function initMap(el) {
     const query = () => (searchInput.value || '').trim().toLowerCase();
     const textOf = (palm) => {
         const farm = farmsById[palm.f];
-        return `${palm.v} ${t.palm} ${palm.n} ${palm.c || ''} ${farm?.name ?? ''} ${farm?.plot ? `${t.plot} ${farm.plot}` : ''}`.toLowerCase();
+        return `${palm.v} ${t.palm} ${palm.n} ${palm.c || ''} ${farm?.name ?? ''}`.toLowerCase();
     };
-    // A number that is a plot's number picks that plot's palms only.
-    const plotFor = (q) => (/^\d+$/.test(q) ? farms.find((f) => String(f.plot) === q) : null);
     matches = (palm) => {
         const q = query();
-        const plot = plotFor(q);
-        return (activeFilter === 'all' || palm.s === activeFilter) && (!q || (plot ? palm.f === plot.id : textOf(palm).includes(q)));
+        return (activeFilter === 'all' || palm.s === activeFilter) && (!q || textOf(palm).includes(q));
     };
 
     const apply = () => {
@@ -343,7 +322,7 @@ export function initMap(el) {
         if (!menu.contains(event.target)) openMenu(false);
     });
 
-    // Search: a plot number or farm name flies to that farm; anything else
+    // Search: a farm name flies to that farm; anything else
     // (a palm code, a variety) is looked up on the server when the palms are not loaded yet.
     let timer;
     const search = async () => {
@@ -353,8 +332,7 @@ export function initMap(el) {
             empty.hidden = true;
             return;
         }
-        const plot = plotFor(q);
-        const named = plot ? [plot] : farms.filter((f) => f.name.toLowerCase().includes(q));
+        const named = farms.filter((f) => f.name.toLowerCase().includes(q));
         if (named.length) {
             const points = named.flatMap((f) => (Array.isArray(f.b) && f.b.length ? f.b : [[f.lat, f.lng]]));
             empty.hidden = true;
@@ -388,7 +366,8 @@ export function initMap(el) {
  * as [[lat, lng], ...]. Choosing one clears the other.
  */
 export function initDraw(el) {
-    const input = document.querySelector(el.dataset.drawInput);
+    // Without a corners input, the map only picks plots (the plot claim in the dashboard).
+    const input = el.dataset.drawInput ? document.querySelector(el.dataset.drawInput) : null;
     const plotInput = el.dataset.plotInputFor ? document.querySelector(el.dataset.plotInputFor) : null;
     const plots = JSON.parse(el.dataset.plots || '[]');
     const imagery = JSON.parse(el.dataset.imagery || '{}');
@@ -399,7 +378,7 @@ export function initDraw(el) {
 
     let points = [];
     try {
-        points = JSON.parse(input.value || '[]');
+        points = JSON.parse(input?.value || '[]');
     } catch {
         points = [];
     }
@@ -449,13 +428,14 @@ export function initDraw(el) {
         shape.setLatLngs(points);
         corners.clearLayers();
         points.forEach((p) => L.circleMarker(p, { radius: 5, color: '#fff', weight: 2, fillColor: '#E0A526', fillOpacity: 1 }).addTo(corners));
-        input.value = points.length ? JSON.stringify(points.map(([a, b]) => [+a.toFixed(7), +b.toFixed(7)])) : '';
+        if (input) input.value = points.length ? JSON.stringify(points.map(([a, b]) => [+a.toFixed(7), +b.toFixed(7)])) : '';
         if (status) {
             status.textContent = status.dataset.template.replace(':count', points.length);
         }
     };
 
     map.on('click', (e) => {
+        if (!input) return;
         // Drawing instead of picking a plot.
         if (chosen) {
             if (plotInput) plotInput.value = '';
