@@ -55,6 +55,7 @@
                 <h2 class="text-xl font-bold" data-card-title></h2>
                 <x-sample-badge data-card-sample />
             </div>
+            <p class="font-mono text-xs text-muted" dir="ltr" data-card-code></p>
             <div class="mt-2" data-card-badge></div>
             <dl class="mt-4 grid grid-cols-2 gap-3 text-sm">
                 <div><dt class="text-muted">{{ __('site.map.farm') }}</dt><dd class="font-semibold" data-card-farm></dd></div>

@@ -14,6 +14,9 @@
                         <x-sample-badge />
                     @endif
                 </div>
+                @if ($palm->code)
+                    <p class="mt-1 font-mono text-sm text-muted" dir="ltr">{{ $palm->code }}</p>
+                @endif
                 <p class="mt-4 text-lg text-stone-700">{{ $palm->tr('story') }}</p>
 
                 <dl class="mt-6 grid grid-cols-2 gap-4 text-sm">
@@ -24,6 +27,11 @@
                         <div><dt class="text-stone-500">{{ __('site.palm.age') }}</dt><dd class="font-medium">{{ __('site.palm.years', ['count' => $palm->age_years]) }}</dd></div>
                     @endif
                 </dl>
+
+                @if ($palm->lat)
+                    <div class="mt-6 h-56 overflow-hidden rounded-2xl ring-1 ring-line" data-map='@json($map)' data-mode="mini"></div>
+                    <p class="mt-2 text-xs text-muted">{{ __('site.palm.located', ['source' => $farm->scan_source ?? config('palm.imagery.name'), 'date' => $palm->detected_at?->translatedFormat('j M Y') ?? '—']) }}</p>
+                @endif
 
                 <h2 class="mt-8 font-semibold">{{ __('site.palm.you_get_title') }}</h2>
                 <ul class="mt-3 list-disc space-y-1 ps-5 text-stone-700">
@@ -41,6 +49,14 @@
 
                     @if (! $palm->isAvailable())
                         <p class="mt-3 text-stone-700">{{ __('site.palm.taken') }}</p>
+                    @elseif (! auth()->check())
+                        <p class="mt-2 text-muted">{{ __('site.adopt.account_needed') }}</p>
+                        <div class="mt-5 flex flex-wrap gap-3">
+                            <a href="{{ route('register', ['next' => request()->getRequestUri().'#adopt']) }}" class="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white hover:bg-black">{{ __('site.adopt.create_account') }}</a>
+                            <a href="{{ route('login', ['next' => request()->getRequestUri().'#adopt']) }}" class="rounded-full border border-line px-5 py-2.5 text-sm font-semibold hover:bg-cream">{{ __('site.auth.submit') }}</a>
+                        </div>
+                    @elseif (auth()->user()->role !== \App\Enums\UserRole::Adopter)
+                        <p class="mt-3 text-muted">{{ __('site.adopt.adopters_only') }}</p>
                     @elseif ($plans->isEmpty())
                         <p class="mt-3 text-stone-700">{{ __('site.adopt.no_plans') }}</p>
                     @else
@@ -69,12 +85,8 @@
                                 @error('plan_id') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
                             </fieldset>
 
-                            <x-field name="visitor_name" :label="__('site.adopt.name')" required autocomplete="name" />
-                            <div class="grid gap-4 sm:grid-cols-2">
-                                <x-field name="visitor_phone" :label="__('site.adopt.phone')" type="tel" autocomplete="tel" />
-                                <x-field name="visitor_email" :label="__('site.adopt.email')" type="email" autocomplete="email" />
-                            </div>
-                            <p class="-mt-3 text-xs text-stone-500">{{ __('site.adopt.contact_hint') }}</p>
+                            <p class="rounded-lg bg-cream px-4 py-3 text-sm ring-1 ring-line">{{ __('site.adopt.as', ['name' => auth()->user()->name, 'email' => auth()->user()->email]) }}</p>
+                            <x-field name="visitor_phone" :label="__('site.adopt.phone')" type="tel" autocomplete="tel" :value="auth()->user()->phone" />
                             <x-field name="gift_for" :label="__('site.adopt.gift_for')" />
 
                             <fieldset>

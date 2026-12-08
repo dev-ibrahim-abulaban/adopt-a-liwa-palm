@@ -50,17 +50,22 @@ class SiteController extends Controller
             'farm' => $palm->farm,
             'plans' => $palm->farm->plans()->active()->orderBy('price_aed')->get(),
             'updates' => $palm->updates()->limit(10)->get(),
+            'map' => MapData::forPalms(collect([$palm]), collect([$palm->farm]), mine: [$palm->id], mineLabel: __('site.map.this_palm')),
         ]);
     }
 
     public function adopt(AdoptionRequest $request, Palm $palm, RequestAdoption $requestAdoption): RedirectResponse
     {
-        $data = $request->safe()->except('website');
-        // An adopter who is signed in follows the palm from their dashboard.
-        if ($request->user()?->role === UserRole::Adopter) {
-            $data['adopter_id'] = $request->user()->id;
-        }
-        $adoption = $requestAdoption($palm, $data);
+        $user = $request->user();
+        abort_unless($user->role === UserRole::Adopter, 403, __('site.adopt.adopters_only'));
+
+        $adoption = $requestAdoption($palm, [
+            ...$request->safe()->only(['plan_id', 'gift_for', 'payment_method']),
+            'adopter_id' => $user->id,
+            'visitor_name' => $user->name,
+            'visitor_email' => $user->email,
+            'visitor_phone' => $request->validated('visitor_phone') ?: $user->phone,
+        ]);
 
         return redirect()->route('adoptions.show', $adoption);
     }

@@ -15,6 +15,7 @@
 
                 <form method="POST" action="{{ route('login') }}" class="mt-8 space-y-5">
                     @csrf
+                    <input type="hidden" name="next" value="{{ request('next') }}">
                     <x-field name="email" type="email" :label="__('site.auth.email')" required autocomplete="email" autofocus />
                     <x-field name="password" type="password" :label="__('site.auth.password')" required autocomplete="current-password" />
                     <label class="flex items-center gap-2 text-sm text-muted">
@@ -23,10 +24,16 @@
                     <button type="submit" class="w-full rounded-full bg-ink px-4 py-3 font-semibold text-white hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adopted">{{ __('site.auth.submit') }}</button>
                 </form>
 
-                <p class="mt-6 rounded-xl bg-white px-4 py-3 text-sm text-muted ring-1 ring-line">
-                    {{ __('site.auth.visitor_hint') }}
-                    <a href="{{ route('home') }}" class="font-semibold text-adopted hover:underline">{{ __('site.dash.back_to_map') }}</a>
-                </p>
+                <div class="mt-6 grid gap-2 sm:grid-cols-2">
+                    <a href="{{ route('register', array_filter(['next' => request('next')])) }}" class="rounded-xl bg-white px-4 py-3 text-sm ring-1 ring-line hover:ring-adopted">
+                        <span class="block font-semibold">{{ __('site.register.as_adopter') }}</span>
+                        <span class="block text-muted">{{ __('site.auth.adopter_hint') }}</span>
+                    </a>
+                    <a href="{{ route('register', ['as' => 'owner']) }}" class="rounded-xl bg-white px-4 py-3 text-sm ring-1 ring-line hover:ring-adopted">
+                        <span class="block font-semibold">{{ __('site.register.as_owner') }}</span>
+                        <span class="block text-muted">{{ __('site.auth.owner_hint') }}</span>
+                    </a>
+                </div>
 
                 @if (app()->environment('local'))
                     <section class="mt-8 rounded-2xl border border-dashed border-line p-4">

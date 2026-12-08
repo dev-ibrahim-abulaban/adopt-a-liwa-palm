@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Models\Adoption;
 use App\Models\Palm;
 use App\Models\Plan;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -34,14 +35,19 @@ class RequestAdoption
                 throw ValidationException::withMessages(['palm' => __('site.palm.taken')]);
             }
 
-            return Adoption::create([
-                ...$data,
-                'palm_id' => $palm->id,
-                'plan_id' => $plan->id,
-                'amount_aed' => $plan->price_aed,
-                'payment_status' => PaymentStatus::Pending,
-                'locale' => app()->getLocale(),
-            ]);
+            try {
+                return Adoption::create([
+                    ...$data,
+                    'palm_id' => $palm->id,
+                    'plan_id' => $plan->id,
+                    'amount_aed' => $plan->price_aed,
+                    'payment_status' => PaymentStatus::Pending,
+                    'locale' => app()->getLocale(),
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                // The database's one-live-adoption-per-palm index caught a race.
+                throw ValidationException::withMessages(['palm' => __('site.palm.taken')]);
+            }
         });
     }
 }

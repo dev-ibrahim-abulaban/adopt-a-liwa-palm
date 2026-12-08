@@ -29,6 +29,11 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
+        $next = (string) $request->input('next', '');
+        if (str_starts_with($next, '/') && ! str_starts_with($next, '//')) {
+            return redirect($next);
+        }
+
         return redirect()->intended(route('dashboard'));
     }
 

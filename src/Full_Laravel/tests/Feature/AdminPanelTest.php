@@ -31,12 +31,16 @@ class AdminPanelTest extends TestCase
 
     private function adoption(): Adoption
     {
-        $this->post('/en/palms/khalas-1/adopt', [
-            'plan_id' => Plan::first()->id,
-            'visitor_name' => 'Mariam',
-            'visitor_phone' => '0501234567',
-            'payment_method' => 'link',
-        ]);
+        $user = auth()->user();
+        $this->actingAs(User::factory()->create(['name' => 'Mariam', 'role' => 'adopter']))
+            ->post('/en/palms/khalas-1/adopt', [
+                'plan_id' => Plan::first()->id,
+                'visitor_phone' => '0501234567',
+                'payment_method' => 'link',
+            ]);
+        if ($user) {
+            $this->actingAs($user);
+        }
 
         return Adoption::sole();
     }
