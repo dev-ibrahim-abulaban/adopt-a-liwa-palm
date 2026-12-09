@@ -37,7 +37,7 @@
         <footer class="border-t border-line bg-white print:hidden">
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-muted">
                 <span>{{ __('site.footer.team') }} · Tatweer Hackathon 2026</span>
-                <a href="{{ url('/admin') }}" class="hover:text-ink">{{ __('site.footer.admin') }}</a>
+                <a href="{{ route('login') }}" class="hover:text-ink">{{ __('site.footer.admin') }}</a>
             </div>
         </footer>
     @endif

@@ -39,8 +39,8 @@
                     <section class="mt-8 rounded-2xl border border-dashed border-line p-4">
                         <h2 class="text-sm font-bold">{{ __('site.auth.demo_title') }}</h2>
                         <p class="mt-1 text-xs text-muted">{{ __('site.auth.demo_hint') }}</p>
-                        <div class="mt-3 grid gap-2 sm:grid-cols-3">
-                            @foreach (['admin' => 'team', 'owner' => 'family', 'adopter' => 'adopter'] as $account => $role)
+                        <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                            @foreach (['admin' => 'team', 'owner' => 'family', 'keeper' => 'keeper', 'adopter' => 'adopter'] as $account => $role)
                                 <button type="button" data-demo-email="{{ $account }}@example.test" data-demo-password="{{ \Database\Seeders\DemoSeeder::PASSWORD }}"
                                         class="rounded-xl border border-line bg-white px-3 py-2 text-start text-sm hover:border-adopted">
                                     <span class="block font-semibold">{{ __('site.roles.'.$role) }}</span>

@@ -1,5 +1,6 @@
-@props(['user', 'nav' => [], 'title' => null])
+@props(['user', 'nav' => null, 'title' => null])
 @php
+    $nav ??= \App\Support\DashNav::items($user, \App\Support\DashNav::counts($user));
     $locale = app()->getLocale();
 @endphp
 <!DOCTYPE html>
@@ -45,7 +46,7 @@
                 @php($active = request()->routeIs('dashboard') ? (request()->route('section') ?? ($nav[0][0] ?? null)) : null)
                 @foreach ($nav as [$id, $label, $count])
                     @php($isUrl = str_starts_with($id, 'http') || str_starts_with($id, '/'))
-                    @php($current = $isUrl ? url()->current() === strtok($id, '?') : $active === $id)
+                    @php($current = $isUrl ? (url()->current() === $id || str_starts_with(url()->current(), $id.'/')) : $active === $id)
                     <li class="shrink-0">
                         <a href="{{ $isUrl ? $id : route('dashboard', ['section' => $id]) }}"
                            class="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-cream hover:text-ink aria-[current=true]:bg-ink aria-[current=true]:text-white"
@@ -57,11 +58,6 @@
                         </a>
                     </li>
                 @endforeach
-                @if ($user->role->usesAdminPanel())
-                    <li class="shrink-0 lg:mt-4 lg:border-t lg:border-line lg:pt-4">
-                        <a href="{{ url('/admin') }}" class="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-adopted hover:bg-adopted-soft">{{ __('site.dash.manage') }} ↗</a>
-                    </li>
-                @endif
             </ul>
         </nav>
 

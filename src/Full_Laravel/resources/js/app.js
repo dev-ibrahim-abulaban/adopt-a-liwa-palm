@@ -1,11 +1,12 @@
 import { initDraw, initMap } from './map';
-import { initAutoSubmit, initChat, initNav } from './dashboard';
+import { initAutoSubmit, initChat, initConfirm, initNav } from './dashboard';
 
 document.querySelectorAll('[data-map]').forEach(initMap);
 document.querySelectorAll('[data-draw]').forEach(initDraw);
 document.querySelectorAll('[data-chat]').forEach(initChat);
 initAutoSubmit();
 initNav();
+initConfirm();
 
 // Demo accounts on the local sign-in page fill the form.
 document.querySelectorAll('[data-demo-email]').forEach((button) => {

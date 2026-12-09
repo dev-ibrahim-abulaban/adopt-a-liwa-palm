@@ -5,7 +5,6 @@
     $titles = [
         'overview' => $farm?->tr('name'),
         'farm' => __('site.dash.nav.farm'),
-        'adoptions' => __('site.dash.owner.requests'),
         'claim' => __('site.claim.title'),
     ];
 @endphp
@@ -22,6 +21,9 @@
                 <p class="mt-1 max-w-3xl text-muted">{{ __('site.claim.lead') }}</p>
             @endif
         </div>
+        @if ($section === 'farm')
+            <a href="{{ route('dashboard.farms.edit', $farm) }}" class="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-black">{{ __('site.manage.farms.edit') }}</a>
+        @endif
         @if ($section !== 'claim' && $farms->count() > 1)
             <form method="GET" class="flex items-center gap-2 text-sm">
                 <label for="farm-switch" class="text-muted">{{ __('site.dash.owner.farm_switch') }}</label>
@@ -111,32 +113,6 @@
         </x-dash.card>
     @endif
 
-    @if ($section === 'adoptions')
-        <x-dash.card :title="__('site.dash.owner.requests')" class="mt-6">
-            <ul class="divide-y divide-line">
-                @forelse ($pending as $request)
-                    <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                        <div class="min-w-0">
-                            <p class="font-semibold">{{ $request->visitor_name }} · {{ $request->palm->label() }}</p>
-                            <p class="text-xs text-muted">{{ __('site.dash.owner.via', ['method' => $request->payment_method->getLabel(), 'amount' => number_format((float) $request->amount_aed)]) }} · {{ $request->created_at->diffForHumans() }}</p>
-                        </div>
-                        <div class="flex gap-2">
-                            <form method="POST" action="{{ route('dashboard.cancel', $request) }}">
-                                @csrf
-                                <button class="rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:bg-cream">{{ __('site.dash.owner.cancel') }}</button>
-                            </form>
-                            <form method="POST" action="{{ route('dashboard.confirm', $request) }}">
-                                @csrf
-                                <button class="rounded-full bg-adopted px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#25653f]">{{ __('site.dash.owner.confirm') }}</button>
-                            </form>
-                        </div>
-                    </li>
-                @empty
-                    <li class="px-5 pb-5 text-sm text-muted">{{ __('site.dash.owner.requests_empty') }}</li>
-                @endforelse
-            </ul>
-        </x-dash.card>
-    @endif
 
     @if ($section === 'claim')
         @php

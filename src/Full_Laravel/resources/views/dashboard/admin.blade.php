@@ -5,10 +5,7 @@
     $aed = fn ($n) => number_format((float) $n);
     $titles = [
         'overview' => __('site.dash.admin.title'),
-        'farms' => __('site.dash.admin.farms'),
         'map' => __('site.dash.nav.map'),
-        'adoptions' => __('site.dash.admin.latest'),
-        'people' => __('site.dash.admin.people'),
         'requests' => __('site.dash.requests.title'),
     ];
 @endphp
@@ -40,61 +37,8 @@
             </a>
         @endif
 
-        <x-dash.card :title="__('site.dash.admin.latest')" :action="__('site.dash.see_all')" :action-href="route('dashboard', ['section' => 'adoptions'])" class="mt-6">
+        <x-dash.card :title="__('site.dash.admin.latest')" :action="__('site.dash.see_all')" :action-href="route('dashboard.adoptions.index')" class="mt-6">
             @include('dashboard._admin_adoptions', ['adoptions' => $adoptions])
-        </x-dash.card>
-    @endif
-
-    @if ($section === 'farms')
-        <x-dash.card :title="__('site.dash.admin.farms')" class="mt-6">
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[760px] text-sm">
-                    <thead class="bg-cream text-xs text-muted">
-                        <tr>
-                            <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.dash.admin.farm') }}</th>
-                            <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.dash.admin.owner') }}</th>
-                            <th class="px-5 py-2.5 text-end font-semibold">{{ __('site.dash.admin.palms') }}</th>
-                            <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.dash.admin.adopted') }}</th>
-                            <th class="px-5 py-2.5 text-end font-semibold">{{ __('site.dash.admin.harvest') }}</th>
-                            <th class="px-5 py-2.5 text-end font-semibold">{{ __('site.dash.admin.paid') }}</th>
-                            <th class="px-5 py-2.5 text-end font-semibold">{{ __('site.dash.scan.title') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-line">
-                        @foreach ($farms as $farm)
-                            <tr>
-                                <td class="px-5 py-3">
-                                    <span class="font-semibold">{{ $farm->tr('name') }}</span>
-                                    @if ($farm->is_sample) <x-sample-badge class="ms-1" /> @endif
-                                    @if ($farm->plot_number) <span class="block text-xs text-muted">{{ __('site.plots.name', ['number' => $farm->plot_number]) }}</span> @endif
-                                </td>
-                                <td class="px-5 py-3 text-muted">{{ $farm->owner?->name ?? __('site.dash.admin.no_owner') }}</td>
-                                <td class="px-5 py-3 text-end tabular-nums">{{ $farm->palms_count }}</td>
-                                <td class="px-5 py-3">
-                                    @php $pct = $farm->palms_count ? round($farm->taken_count / $farm->palms_count * 100) : 0; @endphp
-                                    <div class="flex items-center gap-2">
-                                        <div class="h-2 w-24 overflow-hidden rounded-full bg-line"><div class="h-full rounded-full bg-adopted" style="width: {{ $pct }}%"></div></div>
-                                        <span class="tabular-nums text-muted">{{ $farm->taken_count }}</span>
-                                    </div>
-                                </td>
-                                <td class="px-5 py-3 text-end tabular-nums">{{ $farm->harvest_count }}</td>
-                                <td class="px-5 py-3 text-end font-semibold tabular-nums">AED {{ $aed($farm->paid_aed) }}</td>
-                                <td class="px-5 py-3 text-end">
-                                    <div class="flex items-center justify-end gap-2">
-                                        @if ($farm->scanned_at && is_file(storage_path("app/scans/farm-{$farm->id}.png")))
-                                            <a href="{{ route('dashboard.scan.preview', $farm) }}" target="_blank" class="text-xs font-semibold text-adopted hover:underline" title="{{ $farm->scan_source }}">{{ $farm->scanned_at->diffForHumans(short: true) }}</a>
-                                        @endif
-                                        <form method="POST" action="{{ route('dashboard.scan', $farm) }}">
-                                            @csrf
-                                            <button class="whitespace-nowrap rounded-full border border-line px-2.5 py-1 text-xs font-semibold hover:bg-cream">{{ __('site.dash.scan.run') }}</button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
         </x-dash.card>
     @endif
 
@@ -110,47 +54,7 @@
         </x-dash.card>
     @endif
 
-    @if ($section === 'adoptions')
-        <x-dash.card :title="__('site.dash.admin.latest')" :action="__('site.dash.see_all')" :action-href="url('/admin/adoptions')" class="mt-6">
-            @include('dashboard._admin_adoptions', ['adoptions' => $adoptions])
-        </x-dash.card>
-    @endif
 
-    @if ($section === 'people')
-        <x-dash.card :title="__('site.dash.admin.people')" :action="__('site.dash.manage')" :action-href="url('/admin')" class="mt-6">
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[460px] text-sm">
-                    <thead class="bg-cream text-xs text-muted">
-                        <tr>
-                            <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.dash.admin.name') }}</th>
-                            <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.dash.admin.role') }}</th>
-                            <th class="px-5 py-2.5 text-end font-semibold">{{ __('site.dash.admin.detail') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-line">
-                        @foreach ($people as $person)
-                            <tr>
-                                <td class="px-5 py-3">
-                                    <div class="flex items-center gap-2.5">
-                                        <span class="grid size-8 shrink-0 place-items-center rounded-full bg-[#D8CBB0] text-xs font-bold">{{ $person->initials() }}</span>
-                                        <div class="min-w-0">
-                                            <p class="truncate font-semibold">{{ $person->name }}</p>
-                                            <p class="truncate text-xs text-muted" dir="ltr">{{ $person->email }}</p>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="px-5 py-3 text-muted">{{ $person->role->getLabel() }}</td>
-                                <td class="px-5 py-3 text-end text-muted">
-                                    @if ($person->farms_count) {{ trans_choice('site.dash.admin.owns', $person->farms_count) }} @endif
-                                    @if ($person->adoptions_count) {{ trans_choice('site.dash.admin.adopted_palms', $person->adoptions_count) }} @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </x-dash.card>
-    @endif
 
     @if ($section === 'requests')
         <div class="mt-6 grid gap-6">

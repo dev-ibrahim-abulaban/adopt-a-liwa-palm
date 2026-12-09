@@ -89,3 +89,13 @@ export function initNav() {
     }, { rootMargin: '-80px 0px -55% 0px' });
     sections.forEach((s) => observer.observe(s));
 }
+
+/* Asks before a form with data-confirm (delete, cancel) is sent. */
+export function initConfirm() {
+    document.addEventListener('submit', (e) => {
+        const message = e.target instanceof HTMLFormElement ? e.target.dataset.confirm : null;
+        if (message && !window.confirm(message)) {
+            e.preventDefault();
+        }
+    }, true);
+}
