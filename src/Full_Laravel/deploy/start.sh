@@ -30,4 +30,6 @@ php artisan view:cache
         && if [ "$DEMO_DATA" = "true" ]; then php artisan db:seed --class=DemoSeeder --force --no-interaction; fi
 ) &
 
-exec php -S 0.0.0.0:"$PORT" -t public vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+# Laravel's router for PHP's own server reads public/ from the working folder.
+cd public
+exec php -d display_errors=stderr -S 0.0.0.0:"$PORT" ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
