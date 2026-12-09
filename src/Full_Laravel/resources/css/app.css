@@ -74,3 +74,38 @@
     background: rgb(255 255 255 / 0.94);
     color: var(--color-ink);
 }
+
+/*
+ * Scroll bars: thin, rounded and in the site's colours, without the arrow
+ * buttons. The thumb darkens to green on hover.
+ */
+/* Firefox. Chrome and Safari use the ::-webkit-scrollbar rules below (setting
+   scrollbar-color there would bring back the arrow buttons). */
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: #c4b494 transparent;
+    }
+}
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: #c4b494 padding-box;
+    min-height: 32px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--color-adopted) padding-box;
+}
+::-webkit-scrollbar-button {
+    display: none;
+}
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
