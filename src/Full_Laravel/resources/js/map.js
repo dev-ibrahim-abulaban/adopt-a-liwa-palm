@@ -75,6 +75,8 @@ export function initMap(el) {
         scrollWheelZoom: mode === 'home' || mode === 'farm',
         attributionControl: true,
     });
+    // The map box can change size with the page layout: keep the tiles filling it.
+    new ResizeObserver(() => map.invalidateSize()).observe(el);
     // On "My farm" the palm panel covers the bottom on phones, so the controls go to the top.
     const corner = `${mode === 'farm' ? 'top' : 'bottom'}${rtl ? 'left' : 'right'}`;
     L.control.zoom({ position: corner }).addTo(map);

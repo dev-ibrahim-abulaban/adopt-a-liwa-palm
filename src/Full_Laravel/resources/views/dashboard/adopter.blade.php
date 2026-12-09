@@ -6,16 +6,18 @@
 @endphp
 <x-dash.shell :user="$user" :title="$section === 'map' ? __('site.dash.adopter.where') : __('site.dash.adopter.title')" :nav="$nav">
     @if ($section === 'map')
-        <h1 class="text-2xl font-bold sm:text-3xl">{{ __('site.dash.adopter.where') }}</h1>
-        <x-dash.card :action="__('site.dash.back_to_map')" :action-href="route('home')" class="mt-6">
-            <x-slot:tools>
-                <div data-mine-toggle hidden role="group" aria-label="{{ __('site.dash.adopter.show') }}" class="flex rounded-full border border-line bg-cream p-0.5 text-sm font-semibold">
+        {{-- One header row: the title, the palms switch in the middle, and the way back. --}}
+        <section class="flex flex-col rounded-2xl border border-line bg-white lg:min-h-0 lg:flex-1">
+            <header class="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 pt-5 pb-3 max-sm:grid-cols-2">
+                <h1 class="text-xl font-bold sm:text-2xl">{{ __('site.dash.adopter.where') }}</h1>
+                <div data-mine-toggle hidden role="group" aria-label="{{ __('site.dash.adopter.show') }}" class="flex justify-self-center rounded-full border border-line bg-cream p-0.5 text-sm font-semibold max-sm:order-last max-sm:col-span-2">
                     <button type="button" data-mine-only="1" aria-pressed="true" class="rounded-full px-3.5 py-1.5 text-muted aria-pressed:bg-ink aria-pressed:text-white">{{ __('site.dash.adopter.mine_only') }}</button>
                     <button type="button" data-mine-only="0" aria-pressed="false" class="rounded-full px-3.5 py-1.5 text-muted aria-pressed:bg-ink aria-pressed:text-white">{{ __('site.dash.adopter.all_palms') }}</button>
                 </div>
-            </x-slot:tools>
-            <div class="px-4 pb-4"><div class="h-[60vh] min-h-[420px] overflow-hidden rounded-xl" data-map='@json($map)' data-mode="mini"></div></div>
-        </x-dash.card>
+                <a href="{{ route('home') }}" class="justify-self-end text-sm font-semibold text-adopted hover:underline">{{ __('site.dash.back_to_map') }}</a>
+            </header>
+            <div class="flex flex-col px-4 pb-4 lg:min-h-0 lg:flex-1"><div class="h-[calc(100dvh-21.5rem)] min-h-[320px] sm:h-[calc(100dvh-17rem)] overflow-hidden rounded-xl lg:h-auto lg:min-h-0 lg:flex-1" data-map='@json($map)' data-mode="mini"></div></div>
+        </section>
     @else
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
