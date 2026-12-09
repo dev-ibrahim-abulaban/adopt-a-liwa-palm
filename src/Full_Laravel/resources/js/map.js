@@ -236,6 +236,36 @@ export function initMap(el) {
     }
     sync();
 
+    // An adopter's map: show only their own palms, or every palm of the farm (their own keep the ring).
+    const mineToggle = mode === 'mini' && mine.length ? el.closest('section')?.querySelector('[data-mine-toggle]') : null;
+    if (mineToggle) {
+        const KEY = 'liwa.mapMineOnly';
+        const setMineOnly = (only, fit) => {
+            markers.forEach((entry) => {
+                const visible = !only || entry.palm.mine;
+                [entry.marker, entry.ring].filter(Boolean).forEach((layer) => (visible ? layer.addTo(palmLayer) : palmLayer.removeLayer(layer)));
+            });
+            mineToggle.querySelectorAll('[data-mine-only]').forEach((button) => {
+                button.setAttribute('aria-pressed', String((button.dataset.mineOnly === '1') === only));
+            });
+            // "My palms only" flies back to them; "All palms" keeps the view.
+            if (fit && only) {
+                map.flyToBounds(focus, { padding: [40, 40], maxZoom: 19, duration: 0.6 });
+            }
+        };
+        mineToggle.hidden = false;
+        mineToggle.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-mine-only]');
+            if (!button) {
+                return;
+            }
+            const only = button.dataset.mineOnly === '1';
+            localStorage.setItem(KEY, only ? '1' : '0');
+            setMineOnly(only, true);
+        });
+        setMineOnly(localStorage.getItem(KEY) !== '0', false);
+    }
+
     if (mode === 'farm') {
         // Centre a palm in the part of the map the panel does not cover.
         const flyToPalm = (palm) => {

@@ -7,7 +7,13 @@
 <x-dash.shell :user="$user" :title="$section === 'map' ? __('site.dash.adopter.where') : __('site.dash.adopter.title')" :nav="$nav">
     @if ($section === 'map')
         <h1 class="text-2xl font-bold sm:text-3xl">{{ __('site.dash.adopter.where') }}</h1>
-        <x-dash.card :title="__('site.dash.adopter.where')" :action="__('site.dash.back_to_map')" :action-href="route('home')" class="mt-6">
+        <x-dash.card :action="__('site.dash.back_to_map')" :action-href="route('home')" class="mt-6">
+            <x-slot:tools>
+                <div data-mine-toggle hidden role="group" aria-label="{{ __('site.dash.adopter.show') }}" class="flex rounded-full border border-line bg-cream p-0.5 text-sm font-semibold">
+                    <button type="button" data-mine-only="1" aria-pressed="true" class="rounded-full px-3.5 py-1.5 text-muted aria-pressed:bg-ink aria-pressed:text-white">{{ __('site.dash.adopter.mine_only') }}</button>
+                    <button type="button" data-mine-only="0" aria-pressed="false" class="rounded-full px-3.5 py-1.5 text-muted aria-pressed:bg-ink aria-pressed:text-white">{{ __('site.dash.adopter.all_palms') }}</button>
+                </div>
+            </x-slot:tools>
             <div class="px-4 pb-4"><div class="h-[60vh] min-h-[420px] overflow-hidden rounded-xl" data-map='@json($map)' data-mode="mini"></div></div>
         </x-dash.card>
     @else

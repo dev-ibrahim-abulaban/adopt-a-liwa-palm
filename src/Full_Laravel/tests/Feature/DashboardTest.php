@@ -83,7 +83,10 @@ class DashboardTest extends TestCase
         $this->get('/en/dashboard/people')->assertForbidden();
         $this->actingAs($this->user('adopter'))->get('/ar/dashboard')->assertOk()
             ->assertSee('نخيلي')->assertSee('وقت الحصاد');
-        $this->get('/en/dashboard/map')->assertOk()->assertSee('data-map', false);
+        // The adopter's map: its title once, and a switch between their own palms and all of them.
+        $this->get('/en/dashboard/map')->assertOk()->assertSee('data-map', false)
+            ->assertSee('data-mine-toggle', false)->assertSee('My palms only')->assertSee('All palms');
+        $this->assertSame(1, substr_count($this->get('/ar/dashboard/map')->getContent(), '>أين نخيلك<'));
         $this->get('/en/dashboard/requests')->assertNotFound();
         $this->actingAs($this->user('keeper'))->get('/en/dashboard')->assertRedirect('/en/dashboard/updates');
     }
