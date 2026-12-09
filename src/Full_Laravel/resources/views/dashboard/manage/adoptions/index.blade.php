@@ -8,14 +8,15 @@
 <x-dash.shell :user="$user" :title="__('site.manage.adoptions.title')">
     <x-dash.heading :title="__('site.manage.adoptions.title')" :lead="__('site.manage.adoptions.lead')" />
 
-    <section class="mt-6 rounded-2xl border border-line bg-white pt-5">
+    <section class="mt-6 flex flex-col rounded-2xl border border-line bg-white pt-5 lg:min-h-0 lg:flex-1">
         <x-dash.search :placeholder="__('site.manage.adoptions.search')">
             @if ($farms->count() > 1)
                 <x-dash.filter name="farm" :label="__('site.manage.farm')" :options="$farmOptions" />
             @endif
-            <x-dash.filter name="payment" :label="__('site.manage.adoptions.payment')" :options="$paymentOptions" />
+            <x-dash.filter name="payment" :label="__('site.manage.adoptions.payment')" :options="$paymentOptions"
+                           :colors="['pending' => PalmStatus::Reserved->hex(), 'confirmed' => PalmStatus::Adopted->hex(), 'cancelled' => '#B8B2A7']" />
         </x-dash.search>
-        <ul class="divide-y divide-line border-t border-line">
+        <ul class="divide-y divide-line border-t border-line lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             @forelse ($adoptions as $adoption)
                 @php $pending = $adoption->payment_status === PaymentStatus::Pending; @endphp
                 <li class="flex flex-wrap gap-x-6 gap-y-3 px-5 py-4">

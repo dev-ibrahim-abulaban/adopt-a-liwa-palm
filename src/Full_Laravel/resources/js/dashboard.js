@@ -99,3 +99,67 @@ export function initConfirm() {
         }
     }, true);
 }
+
+/*
+ * Filter menus at the end of the search bar (<x-dash.filter>), like the home
+ * map's status menu: choosing sets the hidden input and sends the search, or,
+ * on a live search, fires "change" on that input.
+ */
+export function initBarMenus(root = document) {
+    const menus = [...root.querySelectorAll('[data-bar-menu]')];
+    const close = (menu) => {
+        menu.querySelector('[data-bar-list]').hidden = true;
+        menu.querySelector('[data-bar-toggle]').setAttribute('aria-expanded', 'false');
+    };
+    menus.forEach((menu) => {
+        const toggle = menu.querySelector('[data-bar-toggle]');
+        const list = menu.querySelector('[data-bar-list]');
+        const input = menu.querySelector('[data-bar-value]');
+        const options = () => [...list.querySelectorAll('[role="option"]')];
+        const open = () => {
+            menus.filter((m) => m !== menu).forEach(close);
+            list.hidden = false;
+            toggle.setAttribute('aria-expanded', 'true');
+            (options().find((o) => o.getAttribute('aria-selected') === 'true') || options()[0]).focus();
+        };
+        const choose = (option) => {
+            input.value = option.dataset.value;
+            options().forEach((o) => o.setAttribute('aria-selected', String(o === option)));
+            const dot = toggle.querySelector('[data-bar-dot]');
+            if (dot) dot.style.background = option.dataset.color;
+            const count = option.querySelector('[data-bar-count]');
+            toggle.querySelector('[data-bar-label]').textContent = option.dataset.label + (count ? ` · ${count.textContent}` : '');
+            close(menu);
+            toggle.focus();
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            if (menu.hasAttribute('data-submit')) input.form?.requestSubmit();
+        };
+        toggle.addEventListener('click', () => (list.hidden ? open() : close(menu)));
+        list.addEventListener('click', (e) => {
+            const option = e.target.closest('[role="option"]');
+            if (option) choose(option);
+        });
+        list.addEventListener('keydown', (e) => {
+            const all = options();
+            const i = all.indexOf(document.activeElement);
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                all[Math.min(all.length - 1, i + 1)].focus();
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                all[Math.max(0, i - 1)].focus();
+            } else if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                if (i >= 0) choose(all[i]);
+            } else if (e.key === 'Escape') {
+                close(menu);
+                toggle.focus();
+            }
+        });
+    });
+    document.addEventListener('click', (e) => {
+        menus.forEach((menu) => {
+            if (!menu.contains(e.target)) close(menu);
+        });
+    });
+}

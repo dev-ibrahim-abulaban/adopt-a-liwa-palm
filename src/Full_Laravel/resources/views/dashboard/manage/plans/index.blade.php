@@ -3,16 +3,16 @@
     <x-dash.heading :title="__('site.manage.plans.title')" :lead="__('site.manage.plans.lead')"
                     :action="__('site.manage.plans.new')" :action-href="route('dashboard.plans.create', array_filter(['farm' => request()->integer('farm') ?: null]))" />
 
-    <section class="mt-6 rounded-2xl border border-line bg-white pt-5">
+    <section class="mt-6 flex flex-col rounded-2xl border border-line bg-white pt-5 lg:min-h-0 lg:flex-1">
         <x-dash.search :placeholder="__('site.manage.plans.search')">
             @if ($farms->count() > 1)
                 <x-dash.filter name="farm" :label="__('site.manage.farm')" :options="$farmOptions" />
             @endif
             <x-dash.filter name="active" :label="__('site.manage.plans.active')" :options="['1' => __('site.manage.yes'), '0' => __('site.manage.no')]" />
         </x-dash.search>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             <table class="w-full min-w-[640px] text-sm">
-                <thead class="bg-cream text-xs text-muted">
+                <thead class="sticky top-0 z-10 bg-cream text-xs text-muted">
                     <tr>
                         <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.manage.adoptions.plan') }}</th>
                         <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.manage.farm') }}</th>

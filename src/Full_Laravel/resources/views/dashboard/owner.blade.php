@@ -84,18 +84,12 @@
                             </select>
                         </form>
                     @endif
-                    <div class="mt-3 flex gap-2">
-                        <label for="palm-search" class="sr-only">{{ __('site.manage.search') }}</label>
-                        <input id="palm-search" type="search" data-palm-search placeholder="{{ __('site.farm_map.search') }}"
-                               class="min-w-0 flex-1 rounded-full border border-line bg-white px-3.5 py-2 text-sm">
-                        <label for="palm-filter" class="sr-only">{{ __('site.dash.owner.status') }}</label>
-                        <select id="palm-filter" data-palm-filter class="rounded-full border border-line bg-white px-3 py-2 text-sm">
-                            <option value="">{{ __('site.farm_map.all') }}</option>
-                            @foreach ($statuses as $status)
-                                <option value="{{ $status->value }}" data-label="{{ $status->getLabel() }}">{{ $status->getLabel() }} · {{ $counts[$status->value] ?? 0 }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                    <x-dash.search live id="palm-search" :placeholder="__('site.farm_map.search')" class="mt-3 !px-0 !pb-0">
+                        <x-dash.filter live name="status" :label="__('site.dash.owner.status')" :all="__('site.farm_map.all')"
+                                       :options="collect($statuses)->mapWithKeys(fn ($s) => [$s->value => $s->getLabel()])->all()"
+                                       :colors="collect($statuses)->mapWithKeys(fn ($s) => [$s->value => $s->hex()])->all()"
+                                       :counts="collect($statuses)->mapWithKeys(fn ($s) => [$s->value => $counts[$s->value] ?? 0])->all()" />
+                    </x-dash.search>
                 </div>
 
                 <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-panel-scroll>
@@ -167,9 +161,9 @@
         @endforeach
 
         @unless ($waiting)
-            <form method="POST" action="{{ route('dashboard.claim') }}" enctype="multipart/form-data" class="mt-6 grid gap-6 rounded-3xl border border-line bg-white p-5 sm:p-6 lg:grid-cols-[1fr_1.3fr]">
+            <form method="POST" action="{{ route('dashboard.claim') }}" enctype="multipart/form-data" class="mt-6 grid gap-6 rounded-3xl border border-line bg-white p-5 sm:p-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[1fr_1.3fr] lg:grid-rows-[minmax(0,1fr)]">
                 @csrf
-                <div class="grid content-start gap-5">
+                <div class="grid content-start gap-5 lg:min-h-0 lg:overflow-y-auto lg:pe-1">
                     <div class="flex flex-wrap items-end gap-3">
                         <div class="w-40">
                             <x-field name="plot_number" type="number" min="1" inputmode="numeric" :label="__('site.plots.number')" required data-plot-input />
@@ -194,8 +188,8 @@
                         <button type="submit" class="rounded-full bg-ink px-6 py-3 font-semibold text-white hover:bg-black">{{ __('site.claim.submit') }}</button>
                     </div>
                 </div>
-                <div>
-                    <div class="h-[460px] overflow-hidden rounded-2xl ring-1 ring-line" data-draw data-plot-input-for="#plot_number"
+                <div class="flex flex-col">
+                    <div class="h-[460px] overflow-hidden rounded-2xl ring-1 ring-line lg:h-auto lg:min-h-[260px] lg:flex-1" data-draw data-plot-input-for="#plot_number"
                          data-imagery='@json($imagery)' data-plots='@json($plots)'></div>
                     <p class="mt-2 text-xs text-muted">{{ __('site.claim.map_hint') }}</p>
                 </div>

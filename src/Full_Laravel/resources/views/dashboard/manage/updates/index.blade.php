@@ -7,13 +7,13 @@
     <x-dash.heading :title="__('site.manage.updates.title')" :lead="$keeper ? __('site.manage.keeper.lead') : __('site.manage.updates.lead')"
                     :action="__('site.manage.updates.new')" :action-href="route('dashboard.updates.create', array_filter(['farm' => request()->integer('farm') ?: null]))" />
 
-    <section class="mt-6 rounded-2xl border border-line bg-white pt-5">
+    <section class="mt-6 flex flex-col rounded-2xl border border-line bg-white pt-5 lg:min-h-0 lg:flex-1">
         <x-dash.search>
             @if ($farms->count() > 1 && ! $keeper)
                 <x-dash.filter name="farm" :label="__('site.manage.farm')" :options="$farmOptions" />
             @endif
         </x-dash.search>
-        <ul class="divide-y divide-line border-t border-line">
+        <ul class="divide-y divide-line border-t border-line lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             @forelse ($updates as $update)
                 <li class="flex flex-wrap items-start gap-4 px-5 py-4">
                     @if ($update->photo_path)

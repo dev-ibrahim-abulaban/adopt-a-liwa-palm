@@ -61,8 +61,9 @@
             </ul>
         </nav>
 
-        {{-- A full page (the "My farm" map) fills the space under the header and beside the menu. --}}
-        <main @class(['min-w-0', 'px-4 py-8 sm:px-8' => ! $full, 'relative h-[calc(100dvh-4rem-57px)] lg:h-[calc(100dvh-4rem)]' => $full])>
+        {{-- On wide screens every page fits the window: long lists scroll inside their card (x-dash.list).
+             A full page (the "My farm" map) fills the space under the header and beside the menu. --}}
+        <main @class(['min-w-0', 'px-4 py-8 sm:px-8 lg:flex lg:h-[calc(100dvh-4rem)] lg:flex-col lg:overflow-y-auto lg:py-6' => ! $full, 'relative h-[calc(100dvh-4rem-57px)] lg:h-[calc(100dvh-4rem)]' => $full])>
             @if (session('status'))
                 <p @class(['rounded-xl bg-adopted-soft px-4 py-3 text-sm font-medium text-adopted ring-1 ring-adopted/20', 'mb-6' => ! $full, 'absolute inset-x-4 top-4 z-20 shadow-lg lg:start-auto lg:end-4 lg:w-96' => $full]) role="status">{{ session('status') }}</p>
             @endif

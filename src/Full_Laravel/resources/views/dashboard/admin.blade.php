@@ -37,14 +37,14 @@
             </a>
         @endif
 
-        <x-dash.card :title="__('site.dash.admin.latest')" :action="__('site.dash.see_all')" :action-href="route('dashboard.adoptions.index')" class="mt-6">
+        <x-dash.card :title="__('site.dash.admin.latest')" :action="__('site.dash.see_all')" :action-href="route('dashboard.adoptions.index')" class="mt-6 flex flex-col lg:min-h-[8rem] lg:flex-1">
             @include('dashboard._admin_adoptions', ['adoptions' => $adoptions])
         </x-dash.card>
     @endif
 
     @if ($section === 'map')
-        <x-dash.card :title="__('site.dash.nav.map')" :action="__('site.dash.back_to_map')" :action-href="route('home')" class="mt-6">
-            <div class="px-4"><div class="h-[60vh] min-h-[420px] overflow-hidden rounded-xl" data-map='@json($map)' data-mode="mini"></div></div>
+        <x-dash.card :title="__('site.dash.nav.map')" :action="__('site.dash.back_to_map')" :action-href="route('home')" class="mt-6 flex flex-col lg:min-h-0 lg:flex-1">
+            <div class="flex flex-col px-4 lg:min-h-0 lg:flex-1"><div class="h-[60vh] min-h-[420px] overflow-hidden rounded-xl lg:h-auto lg:min-h-[240px] lg:flex-1" data-map='@json($map)' data-mode="mini"></div></div>
             <div class="flex flex-wrap gap-x-4 gap-y-1 px-5 pt-3 text-xs">
                 @foreach (PalmStatus::cases() as $status)
                     <span class="flex items-center gap-1.5"><span class="size-2 rounded-full" style="background: {{ $status->hex() }}"></span>{{ $status->getLabel() }} · {{ $statusCounts[$status->value] ?? 0 }}</span>
@@ -57,7 +57,7 @@
 
 
     @if ($section === 'requests')
-        <div class="mt-6 grid gap-6">
+        <div class="mt-6 grid content-start gap-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             @forelse ($farmRequests as $fr)
                 @php
                     [$clat, $clng] = $fr->centre();

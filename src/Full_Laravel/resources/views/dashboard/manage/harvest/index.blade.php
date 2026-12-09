@@ -1,13 +1,13 @@
 <x-dash.shell :user="$user" :title="__('site.manage.harvest.title')">
     <x-dash.heading :title="__('site.manage.harvest.title')" :lead="__('site.manage.harvest.lead').' '.trans_choice('site.manage.harvest.total', (int) $people)" />
 
-    <section class="mt-6 rounded-2xl border border-line bg-white pt-5">
+    <section class="mt-6 flex flex-col rounded-2xl border border-line bg-white pt-5 lg:min-h-0 lg:flex-1">
         <x-dash.search :placeholder="__('site.manage.harvest.search')">
             <x-dash.filter name="adopter" :label="__('site.manage.harvest.adopter')" :options="['1' => __('site.manage.yes'), '0' => __('site.manage.no')]" />
         </x-dash.search>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             <table class="w-full min-w-[640px] text-sm">
-                <thead class="bg-cream text-xs text-muted">
+                <thead class="sticky top-0 z-10 bg-cream text-xs text-muted">
                     <tr>
                         <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.manage.adoptions.name') }}</th>
                         <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.manage.adoptions.contact') }}</th>

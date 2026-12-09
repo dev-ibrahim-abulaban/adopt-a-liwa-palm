@@ -34,7 +34,7 @@
             <a href="{{ route('home') }}" class="mt-6 inline-block rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white">{{ __('site.dash.back_to_map') }}</a>
         </div>
     @else
-        <div class="mt-6 grid gap-5 2xl:grid-cols-2">
+        <div class="mt-6 grid content-start gap-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pe-1 2xl:grid-cols-2">
                 @foreach ($adoptions as $adoption)
                     @php
                         $palm = $adoption->palm;

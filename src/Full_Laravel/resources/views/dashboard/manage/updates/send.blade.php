@@ -2,9 +2,9 @@
 <x-dash.shell :user="$user" :title="__('site.manage.updates.send')">
     <x-dash.heading :title="__('site.manage.updates.send')" :lead="__('site.manage.updates.send_lead')" :back="route('dashboard.updates.index')" />
 
-    <section class="mt-6 max-w-3xl rounded-2xl border border-line bg-white">
-        <p class="px-5 pt-5 text-sm"><span class="font-semibold">{{ $update->palm ? $update->palm->label() : __('site.manage.updates.whole_farm') }}:</span> {{ $update->tr('text') }}</p>
-        <ul class="mt-3 divide-y divide-line border-t border-line">
+    <section class="mt-6 flex max-w-3xl flex-col rounded-2xl border border-line bg-white lg:min-h-0 lg:flex-1">
+        <p class="shrink-0 px-5 pt-5 text-sm"><span class="font-semibold">{{ $update->palm ? $update->palm->label() : __('site.manage.updates.whole_farm') }}:</span> {{ $update->tr('text') }}</p>
+        <ul class="mt-3 divide-y divide-line border-t border-line lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             @forelse ($adoptions as $adoption)
                 @php
                     $url = route('palms.show', ['locale' => $adoption->locale ?: 'ar', 'palm' => $adoption->palm]);

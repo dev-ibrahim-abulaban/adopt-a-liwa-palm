@@ -1,8 +1,8 @@
 {{-- Adoptions table for the super admin: $adoptions --}}
 @php use App\Enums\PalmStatus; @endphp
-<div class="overflow-x-auto">
+<div class="overflow-x-auto lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
     <table class="w-full min-w-[520px] text-sm">
-        <thead class="bg-cream text-xs text-muted">
+        <thead class="sticky top-0 z-10 bg-cream text-xs text-muted">
             <tr>
                 <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.dash.admin.adopter') }}</th>
                 <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.dash.admin.palm') }}</th>

@@ -16,8 +16,9 @@ export function initFarmMap(root) {
     const slot = card.querySelector('[data-card-slot]');
     const flash = card.querySelector('[data-card-flash]');
     const hint = root.querySelector('[data-card-hint]');
-    const search = root.querySelector('[data-palm-search]');
-    const statusFilter = root.querySelector('[data-palm-filter]');
+    const search = root.querySelector('[data-search-input]');
+    const statusFilter = root.querySelector('[data-bar-menu] [data-bar-value]');
+    const statusMenu = statusFilter.closest('[data-bar-menu]');
     const count = root.querySelector('[data-palm-count]');
     const empty = root.querySelector('[data-list-empty]');
     const rows = [...root.querySelectorAll('[data-palm-row]')];
@@ -126,9 +127,11 @@ export function initFarmMap(root) {
             if (show) ids.add(Number(row.dataset.id));
         });
         // The status filter counts follow changes made in the cards.
-        [...statusFilter.options].forEach((option) => {
-            if (option.value) {
-                option.textContent = `${option.dataset.label} · ${rows.filter((r) => r.dataset.s === option.value).length}`;
+        statusMenu.querySelectorAll('[role="option"]').forEach((option) => {
+            const n = option.dataset.value ? rows.filter((r) => r.dataset.s === option.dataset.value).length : rows.length;
+            option.querySelector('[data-bar-count]').textContent = n;
+            if (option.getAttribute('aria-selected') === 'true') {
+                statusMenu.querySelector('[data-bar-label]').textContent = `${option.dataset.label} · ${n}`;
             }
         });
         count.textContent = t.shown.replace(':shown', ids.size).replace(':total', rows.length);
@@ -186,6 +189,60 @@ export function initFarmMap(root) {
         }
         await load();
         say(typeof json.message === 'string' ? json.message : '');
+    });
+
+    // "Give this palm to someone": find an adopter account, or write a new person.
+    let personTimer;
+    const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const pick = (picker, person) => {
+        const form = picker.closest('form');
+        form.querySelector('[data-person-id]').value = person ? person.id : '';
+        picker.querySelector('[data-person-chosen]').hidden = !person;
+        picker.querySelector('[data-person-name]').textContent = person ? `${person.name} · ${person.email || person.phone || ''}` : '';
+        picker.querySelector('[data-person-search]').closest('div').hidden = Boolean(person);
+        picker.querySelector('[data-person-results]').innerHTML = '';
+        // A chosen account fills the name and contact; the new-person fields are not sent.
+        const fresh = form.querySelector('[data-new-person]');
+        fresh.disabled = Boolean(person);
+        fresh.hidden = Boolean(person);
+        if (!person) picker.querySelector('[data-person-search]').focus();
+    };
+    slot.addEventListener('input', (e) => {
+        const input = e.target.closest('[data-person-search]');
+        if (!input) return;
+        const picker = input.closest('[data-person-picker]');
+        const results = picker.querySelector('[data-person-results]');
+        clearTimeout(personTimer);
+        personTimer = setTimeout(async () => {
+            const q = input.value.trim();
+            if (q.length < 2) {
+                results.innerHTML = '';
+                return;
+            }
+            const url = new URL(picker.dataset.url, location.origin);
+            url.searchParams.set('q', q);
+            const response = await fetch(url, { headers: { Accept: 'application/json' } });
+            const people = response.ok ? (await response.json()).people : [];
+            if (q !== input.value.trim()) return;
+            results.innerHTML = people.length
+                ? people.map((p, i) => `<li><button type="button" data-person-result="${i}" class="w-full rounded-lg bg-white px-3 py-2 text-start text-sm ring-1 ring-line hover:ring-adopted">
+                    <span class="font-semibold">${escapeHtml(p.name)}</span> <span class="text-xs text-muted" dir="ltr">${escapeHtml(p.email || p.phone || '')}</span></button></li>`).join('')
+                : `<li class="px-1 text-xs text-muted">${escapeHtml(picker.dataset.none)}</li>`;
+            results.people = people;
+        }, 250);
+    });
+    slot.addEventListener('click', (e) => {
+        const result = e.target.closest('[data-person-result]');
+        if (result) {
+            const picker = result.closest('[data-person-picker]');
+            pick(picker, picker.querySelector('[data-person-results]').people[Number(result.dataset.personResult)]);
+        } else if (e.target.closest('[data-person-clear]')) {
+            pick(e.target.closest('[data-person-picker]'), null);
+        }
+    });
+    slot.addEventListener('change', (e) => {
+        const plan = e.target.closest('[data-plan-select]');
+        if (plan) plan.form.querySelector('[data-plan-amount]').value = plan.selectedOptions[0].dataset.price;
     });
 
     // Print one palm's QR code.

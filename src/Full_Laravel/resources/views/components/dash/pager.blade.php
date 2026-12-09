@@ -1,6 +1,6 @@
 {{-- Results count and previous / next for a LengthAwarePaginator. --}}
 @props(['items'])
-<div class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm text-muted">
+<div class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm text-muted">
     <span>{{ trans_choice('site.manage.results', $items->total()) }}@if ($items->lastPage() > 1) · {{ __('site.manage.page', ['page' => $items->currentPage(), 'pages' => $items->lastPage()]) }}@endif</span>
     @if ($items->hasPages())
         <nav class="flex gap-2" aria-label="{{ __('site.manage.page', ['page' => $items->currentPage(), 'pages' => $items->lastPage()]) }}">

@@ -1,6 +1,6 @@
 {{-- Page title, lead line and the main button of a dashboard screen. --}}
 @props(['title', 'lead' => null, 'action' => null, 'actionHref' => null, 'back' => null])
-<div class="flex flex-wrap items-end justify-between gap-4">
+<div class="flex shrink-0 flex-wrap items-end justify-between gap-4">
     <div>
         @if ($back)
             <a href="{{ $back }}" class="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-ink"><span aria-hidden="true">{{ app()->getLocale() === 'ar' ? '→' : '←' }}</span> {{ __('site.manage.back') }}</a>
