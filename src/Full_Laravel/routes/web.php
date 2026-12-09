@@ -6,6 +6,7 @@ use App\Http\Controllers\Dashboard\ChatController;
 use App\Http\Controllers\Dashboard\ClaimController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dashboard\FarmController;
+use App\Http\Controllers\Dashboard\FarmPalmController;
 use App\Http\Controllers\Dashboard\FarmsController;
 use App\Http\Controllers\Dashboard\HarvestController;
 use App\Http\Controllers\Dashboard\PalmsController;
@@ -55,6 +56,7 @@ Route::prefix('{locale}')
                 Route::get('/farms/{farm}/edit', [FarmsController::class, 'edit'])->name('farms.edit');
                 Route::put('/farms/{farm}', [FarmsController::class, 'update'])->name('farms.update');
 
+                Route::get('/farm/palms/{palm}', FarmPalmController::class)->name('farm.palm');
                 Route::get('/palms', [PalmsController::class, 'index'])->name('palms.index');
                 Route::get('/palms/new', [PalmsController::class, 'create'])->name('palms.create');
                 Route::post('/palms', [PalmsController::class, 'store'])->name('palms.store');

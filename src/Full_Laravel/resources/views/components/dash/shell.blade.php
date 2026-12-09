@@ -1,4 +1,4 @@
-@props(['user', 'nav' => null, 'title' => null])
+@props(['user', 'nav' => null, 'title' => null, 'full' => false])
 @php
     $nav ??= \App\Support\DashNav::items($user, \App\Support\DashNav::counts($user));
     $locale = app()->getLocale();
@@ -61,12 +61,13 @@
             </ul>
         </nav>
 
-        <main class="min-w-0 px-4 py-8 sm:px-8">
+        {{-- A full page (the "My farm" map) fills the space under the header and beside the menu. --}}
+        <main @class(['min-w-0', 'px-4 py-8 sm:px-8' => ! $full, 'relative h-[calc(100dvh-4rem-57px)] lg:h-[calc(100dvh-4rem)]' => $full])>
             @if (session('status'))
-                <p class="mb-6 rounded-xl bg-adopted-soft px-4 py-3 text-sm font-medium text-adopted ring-1 ring-adopted/20" role="status">{{ session('status') }}</p>
+                <p @class(['rounded-xl bg-adopted-soft px-4 py-3 text-sm font-medium text-adopted ring-1 ring-adopted/20', 'mb-6' => ! $full, 'absolute inset-x-4 top-4 z-20 shadow-lg lg:start-auto lg:end-4 lg:w-96' => $full]) role="status">{{ session('status') }}</p>
             @endif
             @if ($errors->any())
-                <p class="mb-6 rounded-xl bg-harvest-soft px-4 py-3 text-sm font-medium text-harvest ring-1 ring-harvest/20" role="alert">{{ $errors->first() }}</p>
+                <p @class(['rounded-xl bg-harvest-soft px-4 py-3 text-sm font-medium text-harvest ring-1 ring-harvest/20', 'mb-6' => ! $full, 'absolute inset-x-4 top-4 z-20 shadow-lg lg:start-auto lg:end-4 lg:w-96' => $full]) role="alert">{{ $errors->first() }}</p>
             @endif
             {{ $slot }}
         </main>

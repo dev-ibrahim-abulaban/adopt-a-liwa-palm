@@ -78,7 +78,7 @@ class DashboardTest extends TestCase
         $this->actingAs($this->user('owner'))->get('/en/dashboard')->assertOk()
             ->assertSee('Sample family farm, Liwa')->assertDontSee('Sample farm 7');
         $this->get('/en/dashboard/adoptions')->assertOk()->assertSee('Confirm payment')->assertDontSee('Sample farm 7');
-        $this->get('/en/dashboard/farm')->assertOk()->assertSee('My palms');
+        $this->get('/en/dashboard/farm')->assertOk()->assertSee('data-farm-map', false)->assertSee('Number, code, variety or adopter');
         $this->get('/ar/dashboard/claim')->assertOk()->assertSee('name="proof"', false);
         $this->get('/en/dashboard/people')->assertForbidden();
         $this->actingAs($this->user('adopter'))->get('/ar/dashboard')->assertOk()

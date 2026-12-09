@@ -157,6 +157,8 @@ class ManageScreensTest extends TestCase
         Storage::disk('public')->assertExists($palm->photo_path);
         [$w, $h] = getimagesizefromstring(Storage::disk('public')->get($palm->photo_path));
         $this->assertSame([1600, 1067], [$w, $h]);
+        $this->get('/en/dashboard/palms/khalas-1/edit')->assertOk()->assertSee($palm->photoUrl(), false);
+        $this->get('/en/dashboard/palms')->assertOk()->assertSee($palm->photoUrl(), false);
         $this->get('/en/palms/khalas-1')->assertSee('The oldest palm by the well.');
 
         // Two palms of one farm cannot share a number, and a status is not set from this form.

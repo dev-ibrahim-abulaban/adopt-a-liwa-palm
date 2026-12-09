@@ -1,8 +1,10 @@
 import { initDraw, initMap } from './map';
 import { initAutoSubmit, initChat, initConfirm, initNav } from './dashboard';
+import { initFarmMap } from './farm';
 
 document.querySelectorAll('[data-map]').forEach(initMap);
 document.querySelectorAll('[data-draw]').forEach(initDraw);
+document.querySelectorAll('[data-farm-map]').forEach(initFarmMap);
 document.querySelectorAll('[data-chat]').forEach(initChat);
 initAutoSubmit();
 initNav();

@@ -8,7 +8,8 @@
         'claim' => __('site.claim.title'),
     ];
 @endphp
-<x-dash.shell :user="$user" :title="$titles[$section]" :nav="$nav">
+<x-dash.shell :user="$user" :title="$titles[$section]" :nav="$nav" :full="$section === 'farm'">
+    @if ($section !== 'farm')
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <div class="flex flex-wrap items-center gap-2">
@@ -21,9 +22,6 @@
                 <p class="mt-1 max-w-3xl text-muted">{{ __('site.claim.lead') }}</p>
             @endif
         </div>
-        @if ($section === 'farm')
-            <a href="{{ route('dashboard.farms.edit', $farm) }}" class="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-black">{{ __('site.manage.farms.edit') }}</a>
-        @endif
         @if ($section !== 'claim' && $farms->count() > 1)
             <form method="GET" class="flex items-center gap-2 text-sm">
                 <label for="farm-switch" class="text-muted">{{ __('site.dash.owner.farm_switch') }}</label>
@@ -35,6 +33,7 @@
             </form>
         @endif
     </div>
+    @endif
 
     @if ($section === 'overview')
         <div class="mt-6">@include('dashboard._scan', ['farm' => $farm])</div>
@@ -51,68 +50,89 @@
     @endif
 
     @if ($section === 'farm')
-        <x-dash.card :title="__('site.dash.nav.on_map')" class="mt-6">
-            <div class="px-4 pb-4"><div class="h-96 overflow-hidden rounded-xl" data-map='@json(['focusBoundary' => true] + $map)' data-mode="mini"></div></div>
-        </x-dash.card>
+        @php
+            $statuses = \App\Enums\PalmStatus::cases();
+            $sorted = $palms->sortBy('number');
+        @endphp
+        <div class="absolute inset-0" data-farm-map
+             data-text='@json(['shown' => __('site.farm_map.shown'), 'loading' => __('site.farm_map.loading'), 'error' => __('site.farm_map.error')])'
+             data-colors='@json(collect($statuses)->mapWithKeys(fn ($s) => [$s->value => $s->hex()]))'>
+            <div class="absolute inset-0 isolate z-0" data-map='@json(['focusBoundary' => true] + $map)' data-mode="farm"
+                 role="region" aria-label="{{ __('site.dash.nav.on_map') }}"></div>
 
-        <x-dash.card :title="__('site.dash.owner.table')" class="mt-6">
-            <p class="px-5 pb-3 text-xs text-muted">{{ __('site.dash.owner.change_hint') }}</p>
-            <div class="max-h-[640px] overflow-auto">
-                <table class="w-full min-w-[620px] text-sm">
-                    <thead class="sticky top-0 z-10 bg-cream text-xs text-muted">
-                        <tr>
-                            <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.dash.owner.palm') }}</th>
-                            <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.dash.owner.variety') }}</th>
-                            <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.dash.owner.adopter') }}</th>
-                            <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.dash.owner.status') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-line">
-                        @foreach ($palms as $palm)
-                            @php $options = $palm->allowedStatuses(); @endphp
-                            <tr>
-                                <td class="px-5 py-2.5 font-semibold">
-                                    <a href="{{ route('palms.show', $palm) }}" class="hover:text-adopted">{{ __('site.palm.palm') }} {{ $palm->number }}</a>
-                                    @if ($palm->code) <span class="block font-mono text-[11px] font-normal text-muted" dir="ltr">{{ $palm->code }}</span> @endif
-                                </td>
-                                <td class="px-5 py-2.5">{{ $palm->tr('variety') }}</td>
-                                <td class="px-5 py-2.5">
-                                    @if ($adoption = $palm->activeAdoption)
-                                        <span class="font-medium">{{ $adoption->adopter?->name ?? $adoption->visitor_name }}</span>
-                                        @unless ($adoption->adopter)
-                                            <span class="block text-xs text-muted">{{ __('site.dash.owner.visitor') }}</span>
-                                        @endunless
-                                    @else
-                                        <span class="text-muted">—</span>
-                                    @endif
-                                </td>
-                                <td class="px-5 py-2.5">
-                                    @if (count($options) > 1)
-                                        <form method="POST" action="{{ route('dashboard.palm-status', $palm) }}" class="relative inline-flex items-center">
-                                            @csrf
-                                            <span class="pointer-events-none absolute start-3 size-2 rounded-full" style="background: {{ $palm->status->hex() }}"></span>
-                                            <label class="sr-only" for="status-{{ $palm->id }}">{{ __('site.dash.owner.status') }} · {{ $palm->label() }}</label>
-                                            <select id="status-{{ $palm->id }}" name="status" data-autosubmit
-                                                    class="cursor-pointer appearance-none rounded-full border border-line bg-white py-1.5 ps-7 pe-8 text-xs font-semibold hover:border-adopted focus:border-adopted focus:ring-2 focus:ring-adopted/20 focus:outline-none"
-                                                    style="background-image: url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 12%22><path d=%22M3 4.5 6 7.5 9 4.5%22 stroke=%22%231F2A1E%22 stroke-width=%221.6%22 fill=%22none%22/></svg>'); background-repeat: no-repeat; background-size: 12px; background-position: {{ app()->getLocale() === 'ar' ? 'left 10px' : 'right 10px' }} center;">
-                                                @foreach ($options as $option)
-                                                    <option value="{{ $option->value }}" @selected($option === $palm->status)>{{ $option->getLabel() }}</option>
-                                                @endforeach
-                                            </select>
-                                            <noscript><button type="submit" class="ms-2 text-xs font-semibold text-adopted">OK</button></noscript>
-                                        </form>
-                                    @else
-                                        <x-status-badge :status="$palm->status" />
-                                    @endif
-                                </td>
-                            </tr>
+            <aside data-farm-panel data-open="false" aria-label="{{ __('site.farm_map.list') }}"
+                   class="absolute inset-x-0 bottom-0 z-10 flex max-h-[45%] flex-col rounded-t-3xl bg-white shadow-2xl ring-1 ring-line transition-[max-height] data-[open=true]:max-h-[80%]
+                          lg:inset-x-auto lg:start-3 lg:top-3 lg:bottom-3 lg:max-h-none lg:w-[400px] lg:rounded-3xl lg:data-[open=true]:max-h-none">
+                <button type="button" data-sheet-toggle class="mx-auto flex h-5 w-16 shrink-0 items-center justify-center lg:hidden" aria-label="{{ __('site.farm_map.resize') }}">
+                    <span class="h-1.5 w-10 rounded-full bg-line"></span>
+                </button>
+                <div class="shrink-0 border-b border-line p-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <h1 class="truncate text-lg font-bold">{{ $farm->tr('name') }}</h1>
+                            <p class="text-xs text-muted" data-palm-count aria-live="polite"></p>
+                        </div>
+                        <a href="{{ route('dashboard.farms.edit', $farm) }}" class="shrink-0 rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:bg-cream">{{ __('site.manage.farms.edit') }}</a>
+                    </div>
+                    @if ($farms->count() > 1)
+                        <form method="GET" class="mt-3">
+                            <label for="farm-switch" class="sr-only">{{ __('site.dash.owner.farm_switch') }}</label>
+                            <select id="farm-switch" name="farm" data-autosubmit class="w-full rounded-full border border-line bg-white px-3 py-2 text-sm">
+                                @foreach ($farms as $f)
+                                    <option value="{{ $f->id }}" @selected($f->is($farm))>{{ $f->tr('name') }}</option>
+                                @endforeach
+                            </select>
+                        </form>
+                    @endif
+                    <div class="mt-3 flex gap-2">
+                        <label for="palm-search" class="sr-only">{{ __('site.manage.search') }}</label>
+                        <input id="palm-search" type="search" data-palm-search placeholder="{{ __('site.farm_map.search') }}"
+                               class="min-w-0 flex-1 rounded-full border border-line bg-white px-3.5 py-2 text-sm">
+                        <label for="palm-filter" class="sr-only">{{ __('site.dash.owner.status') }}</label>
+                        <select id="palm-filter" data-palm-filter class="rounded-full border border-line bg-white px-3 py-2 text-sm">
+                            <option value="">{{ __('site.farm_map.all') }}</option>
+                            @foreach ($statuses as $status)
+                                <option value="{{ $status->value }}" data-label="{{ $status->getLabel() }}">{{ $status->getLabel() }} · {{ $counts[$status->value] ?? 0 }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-panel-scroll>
+                    <section data-card hidden class="border-b border-line bg-cream/60 p-4" aria-live="polite">
+                        <button type="button" data-card-back class="mb-3 inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold hover:bg-cream">
+                            <span aria-hidden="true">{{ app()->getLocale() === 'ar' ? '→' : '←' }}</span> {{ __('site.farm_map.back') }}
+                        </button>
+                        <p data-card-flash hidden role="status"></p>
+                        <div data-card-slot></div>
+                    </section>
+                    <p data-card-hint class="px-4 pt-3 text-xs text-muted">{{ __('site.farm_map.hint') }}</p>
+                    <ul class="divide-y divide-line" data-palm-list>
+                        @foreach ($sorted as $palm)
+                            @php
+                                $adoption = $palm->activeAdoption;
+                                $who = $adoption ? ($adoption->adopter?->name ?? $adoption->visitor_name) : '';
+                                $base = trim(__('site.palm.palm').' '.$palm->number.' '.$palm->code.' '.$palm->variety_en.' '.$palm->variety_ar);
+                            @endphp
+                            <li>
+                                <button type="button" data-palm-row data-id="{{ $palm->id }}" data-n="{{ $palm->number }}" data-s="{{ $palm->status->value }}"
+                                        data-url="{{ route('dashboard.farm.palm', $palm) }}" data-base="{{ $base }}" data-q="{{ mb_strtolower($base.' '.$who) }}"
+                                        class="flex w-full items-center gap-3 px-4 py-2.5 text-start text-sm hover:bg-cream aria-[current=true]:bg-adopted-soft">
+                                    <span data-row-dot class="size-3 shrink-0 rounded-full ring-2 ring-white" style="background: {{ $palm->status->hex() }}"></span>
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block font-semibold">{{ __('site.palm.palm') }} {{ $palm->number }} · <span class="font-normal">{{ $palm->tr('variety') }}</span></span>
+                                        @if ($palm->code) <span class="block font-mono text-[11px] text-muted" dir="ltr">{{ $palm->code }}</span> @endif
+                                    </span>
+                                    <span data-row-adopter class="max-w-[8rem] truncate text-xs text-muted">{{ $who ?: '—' }}</span>
+                                </button>
+                            </li>
                         @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </x-dash.card>
+                    </ul>
+                    <p data-list-empty hidden class="px-4 py-8 text-center text-sm text-muted">{{ __('site.farm_map.none') }}</p>
+                </div>
+            </aside>
+        </div>
     @endif
-
 
     @if ($section === 'claim')
         @php

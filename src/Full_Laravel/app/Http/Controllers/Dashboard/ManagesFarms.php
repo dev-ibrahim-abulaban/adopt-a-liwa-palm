@@ -4,8 +4,13 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Enums\UserRole;
 use App\Models\Farm;
+use App\Models\Palm;
 use App\Models\User;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 /**
  * Who manages which farm: the super admin every farm on the map, a farm
@@ -44,5 +49,22 @@ trait ManagesFarms
         return $relation === ''
             ? $query->whereIn('farm_id', $ids)
             : $query->whereHas($relation, fn ($q) => $q->whereIn('farm_id', $ids));
+    }
+
+    /**
+     * After a change: JSON for the "My farm" map (the message and the palm's
+     * new status), otherwise a redirect with the message.
+     *
+     * @param  Closure(): RedirectResponse  $redirect
+     */
+    protected function done(Request $request, string $message, ?Palm $palm, Closure $redirect): JsonResponse|RedirectResponse
+    {
+        if ($request->expectsJson()) {
+            $palm = $palm?->fresh();
+
+            return response()->json(['message' => $message, 'palm' => $palm ? ['id' => $palm->id, 's' => $palm->status->value] : null]);
+        }
+
+        return $redirect()->with('status', $message);
     }
 }

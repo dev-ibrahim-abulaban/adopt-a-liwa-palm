@@ -12,6 +12,7 @@ use App\Models\Farm;
 use App\Models\PalmUpdate;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -50,11 +51,11 @@ class UpdatesController extends Controller
         ]);
     }
 
-    public function store(Request $request, SavePalmUpdate $save): RedirectResponse
+    public function store(Request $request, SavePalmUpdate $save): JsonResponse|RedirectResponse
     {
-        $save(new PalmUpdate, $request->user(), $this->validated($request), $request->file('photo'));
+        $update = $save(new PalmUpdate, $request->user(), $this->validated($request), $request->file('photo'));
 
-        return redirect()->route('dashboard.updates.index')->with('status', __('site.manage.updates.posted'));
+        return $this->done($request, __('site.manage.updates.posted'), $update->palm, fn () => redirect()->route('dashboard.updates.index'));
     }
 
     public function edit(Request $request, PalmUpdate $update): View
@@ -72,12 +73,13 @@ class UpdatesController extends Controller
         return redirect()->route('dashboard.updates.index')->with('status', __('site.manage.saved'));
     }
 
-    public function destroy(Request $request, PalmUpdate $update, DeletePalmUpdate $delete): RedirectResponse
+    public function destroy(Request $request, PalmUpdate $update, DeletePalmUpdate $delete): JsonResponse|RedirectResponse
     {
         $this->authorizeUpdate($request->user(), $update);
+        $palm = $update->palm;
         $delete($update);
 
-        return redirect()->route('dashboard.updates.index')->with('status', __('site.manage.deleted'));
+        return $this->done($request, __('site.manage.deleted'), $palm, fn () => redirect()->route('dashboard.updates.index'));
     }
 
     /** WhatsApp links to tell each paid adopter about the update. */

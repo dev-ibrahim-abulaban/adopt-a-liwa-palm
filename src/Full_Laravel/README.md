@@ -15,7 +15,7 @@ The same app as `src/web`, built with Laravel 13 and Blade, with one dashboard f
 | Role | Screens |
 |---|---|
 | Super admin (`team`) | Overview (palms, adopters, money, income against bulk), Farms (edit, add, run a scan), Palms (edit details and photo, QR sheet), Plans, Adoptions (confirm payment with the amount received, cancel, WhatsApp the visitor, fix a contact), Keeper updates, Harvest sign-ups, People (add keeper, owner and team accounts), Plot requests, Liwa map |
-| Farm owner (`family`) | The same screens for their own farm only: Overview, My farm (map and a status menu per palm: adopted ↔ harvest time, available ↔ harvest time), Palms, Plans, Adoptions, Keeper updates, Harvest sign-ups of their adopters, Messages, My plot request |
+| Farm owner (`family`) | The same screens for their own farm only: Overview, My farm (the whole screen is the farm's map with a list of its palms; tapping a palm on the map or in the list opens its card above the list, where everything for that palm is done in place: status (adopted ↔ harvest time, available ↔ harvest time), details and photo, confirming or cancelling its adoption, chat with the adopter, keeper updates and its QR code), Palms, Plans, Adoptions, Keeper updates, Harvest sign-ups of their adopters, Messages, My plot request |
 | Palm keeper (`keeper`) | Keeper updates only: post a photo (the phone camera opens) and a note about one palm or the whole farm, and change or delete their own |
 | Adopter (`adopter`) | My palms with a season timeline (requested, paid, growing, harvest time, delivered), latest keeper update, certificate; the palms on the map; Messages |
 

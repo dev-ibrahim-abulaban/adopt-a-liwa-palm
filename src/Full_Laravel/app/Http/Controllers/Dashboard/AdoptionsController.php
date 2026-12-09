@@ -8,6 +8,7 @@ use App\Actions\UpdateAdoptionContact;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Adoption;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -39,7 +40,7 @@ class AdoptionsController extends Controller
         return view('dashboard.manage.adoptions.form', ['user' => $request->user(), 'adoption' => $adoption]);
     }
 
-    public function update(Request $request, Adoption $adoption, UpdateAdoptionContact $update): RedirectResponse
+    public function update(Request $request, Adoption $adoption, UpdateAdoptionContact $update): JsonResponse|RedirectResponse
     {
         $this->authorizeFarm($request->user(), $adoption->palm->farm);
         $data = $request->validate([
@@ -50,10 +51,10 @@ class AdoptionsController extends Controller
         ], ['required_without' => __('site.manage.adoptions.contact_required')]);
         $update($adoption, $data);
 
-        return redirect()->route('dashboard.adoptions.index')->with('status', __('site.manage.adoptions.saved'));
+        return $this->done($request, __('site.manage.adoptions.saved'), $adoption->palm, fn () => redirect()->route('dashboard.adoptions.index'));
     }
 
-    public function confirm(Request $request, Adoption $adoption, ConfirmPayment $confirm): RedirectResponse
+    public function confirm(Request $request, Adoption $adoption, ConfirmPayment $confirm): JsonResponse|RedirectResponse
     {
         $this->authorizeFarm($request->user(), $adoption->palm->farm);
         abort_unless($adoption->payment_status === PaymentStatus::Pending, 422);
@@ -61,16 +62,16 @@ class AdoptionsController extends Controller
 
         $confirm($adoption, $data['amount_aed'] ?? $adoption->amount_aed, $request->user());
 
-        return back()->with('status', __('site.manage.adoptions.confirmed', ['palm' => $adoption->palm->label()]));
+        return $this->done($request, __('site.manage.adoptions.confirmed', ['palm' => $adoption->palm->label()]), $adoption->palm, fn () => back());
     }
 
-    public function cancel(Request $request, Adoption $adoption, CancelAdoption $cancel): RedirectResponse
+    public function cancel(Request $request, Adoption $adoption, CancelAdoption $cancel): JsonResponse|RedirectResponse
     {
         $this->authorizeFarm($request->user(), $adoption->palm->farm);
         abort_if($adoption->payment_status === PaymentStatus::Cancelled, 422);
 
         $cancel($adoption);
 
-        return back()->with('status', __('site.manage.adoptions.cancelled', ['palm' => $adoption->palm->label()]));
+        return $this->done($request, __('site.manage.adoptions.cancelled', ['palm' => $adoption->palm->label()]), $adoption->palm, fn () => back());
     }
 }

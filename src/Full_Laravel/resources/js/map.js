@@ -4,7 +4,9 @@ import L from 'leaflet';
  * The Liwa map. Reads its data from the element's data-map attribute:
  * palms (coloured by status), farms (labels and zoomed-out pins) and
  * labels in the page language. data-mode is "home" (tap a palm to open the
- * side card) or "mini" (dashboards: tap opens a small popup).
+ * side card), "farm" (the owner's "My farm" page: tapping a palm sends a
+ * palm-select event, and el.palmMap selects, recolours and filters palms) or
+ * "mini" (dashboards: tap opens a small popup).
  */
 
 const PALM_ZOOM = 15;
@@ -70,11 +72,13 @@ export function initMap(el) {
         layers: [layers.satellite],
         maxZoom: MAX_ZOOM,
         zoomControl: false,
-        scrollWheelZoom: mode === 'home',
+        scrollWheelZoom: mode === 'home' || mode === 'farm',
         attributionControl: true,
     });
-    L.control.zoom({ position: rtl ? 'bottomleft' : 'bottomright' }).addTo(map);
-    L.control.layers({ Satellite: layers.satellite, Map: layers.streets }, null, { position: rtl ? 'bottomleft' : 'bottomright' }).addTo(map);
+    // On "My farm" the palm panel covers the bottom on phones, so the controls go to the top.
+    const corner = `${mode === 'farm' ? 'top' : 'bottom'}${rtl ? 'left' : 'right'}`;
+    L.control.zoom({ position: corner }).addTo(map);
+    L.control.layers({ Satellite: layers.satellite, Map: layers.streets }, null, { position: corner }).addTo(map);
 
     const farmsById = Object.fromEntries(farms.map((f) => [f.id, f]));
     const total = (farm) => Object.values(farm.counts).reduce((a, b) => a + b, 0);
@@ -120,9 +124,15 @@ export function initMap(el) {
         });
         ring?.setRadius(radius + 5);
     };
+    // The palm chosen on "My farm": a bright ring around it.
+    const selected = L.circleMarker([0, 0], { radius: 12, color: '#FACC15', weight: 4, fill: false, interactive: false });
+    let selectedEntry = null;
     const resize = () => {
         const zoom = map.getZoom();
         markers.forEach((entry) => style(entry, zoom));
+        if (selectedEntry) {
+            selected.setRadius(Math.max(10, selectedEntry.marker.getRadius() + 5));
+        }
     };
 
     let matches = () => true;
@@ -136,6 +146,8 @@ export function initMap(el) {
         marker.bindTooltip(palm.mine ? `★ ${escapeHtml(label)} · ${escapeHtml(t.mine)}` : escapeHtml(label), { direction: 'top', offset: [0, -6] });
         if (mode === 'home') {
             marker.on('click', () => openCard(palm));
+        } else if (mode === 'farm') {
+            marker.on('click', () => el.dispatchEvent(new CustomEvent('palm-select', { detail: palm.id })));
         } else {
             marker.bindPopup(`<strong>${escapeHtml(label)}</strong><br>${escapeHtml(farmsById[palm.f]?.name ?? '')}<br>
                 <span style="color:${color};font-weight:600">${escapeHtml(statuses[palm.s].label)}</span><br>
@@ -199,11 +211,22 @@ export function initMap(el) {
     map.on('zoomend', sync);
     map.on('moveend', loadInView);
 
+    // "My farm": room for the palm panel (beside the map on wide screens, under it on phones).
+    const panelPadding = () => {
+        if (mode !== 'farm') {
+            return {};
+        }
+        if (window.innerWidth >= 1024) {
+            return rtl ? { paddingTopLeft: [20, 20], paddingBottomRight: [440, 20] } : { paddingTopLeft: [440, 20], paddingBottomRight: [20, 20] };
+        }
+        return { paddingTopLeft: [20, 20], paddingBottomRight: [20, Math.round(el.clientHeight * 0.45)] };
+    };
+
     const mine = data.palms.filter((p) => p.mine);
     const focus = (mine.length ? mine : data.palms).map((p) => [p.lat, p.lng]);
     const outline = farms.flatMap((f) => (Array.isArray(f.b) ? f.b : []));
     if (data.focusBoundary && outline.length) {
-        map.fitBounds(outline, { padding: [20, 20], maxZoom: 19 });
+        map.fitBounds(outline, { padding: [20, 20], maxZoom: 19, ...panelPadding() });
     } else if (focus.length) {
         map.fitBounds(focus, { padding: [40, 40], maxZoom: mode === 'home' ? 13 : 19 });
     } else if (farms.length) {
@@ -212,6 +235,48 @@ export function initMap(el) {
         map.setView([23.12, 53.78], 11);
     }
     sync();
+
+    if (mode === 'farm') {
+        // Centre a palm in the part of the map the panel does not cover.
+        const flyToPalm = (palm) => {
+            const zoom = Math.max(map.getZoom(), 19);
+            const wide = window.innerWidth >= 1024;
+            const shift = wide ? L.point(rtl ? 210 : -210, 0) : L.point(0, el.clientHeight * 0.38);
+            const center = map.unproject(map.project([palm.lat, palm.lng], zoom).add(shift), zoom);
+            map.flyTo(center, zoom, { duration: 0.6 });
+        };
+        el.palmMap = {
+            select(id) {
+                selectedEntry = markersById.get(id) ?? null;
+                if (!selectedEntry) {
+                    map.removeLayer(selected);
+                    return;
+                }
+                selected.setLatLng([selectedEntry.palm.lat, selectedEntry.palm.lng]).addTo(map);
+                resize();
+                flyToPalm(selectedEntry.palm);
+            },
+            clear() {
+                selectedEntry = null;
+                map.removeLayer(selected);
+            },
+            setStatus(id, status) {
+                const entry = markersById.get(id);
+                if (entry && statuses[status]) {
+                    entry.palm.s = status;
+                    entry.marker.setStyle({ fillColor: statuses[status].color });
+                    style(entry, map.getZoom());
+                }
+            },
+            // Fades every palm not in ids (a Set), or shows all with null.
+            filter(ids) {
+                matches = ids ? (palm) => ids.has(palm.id) : () => true;
+                markers.forEach((entry) => (entry.dim = !matches(entry.palm)));
+                resize();
+            },
+        };
+        return map;
+    }
 
     // Home page: search, filters and the palm card.
     if (mode !== 'home') {

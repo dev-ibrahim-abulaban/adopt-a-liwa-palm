@@ -6,6 +6,7 @@ use App\Actions\SavePalm;
 use App\Enums\PalmStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Palm;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -60,12 +61,12 @@ class PalmsController extends Controller
         return view('dashboard.manage.palms.form', ['user' => $request->user(), 'palm' => $palm, 'farms' => $this->managedFarms($request->user())->get()]);
     }
 
-    public function update(Request $request, Palm $palm, SavePalm $save): RedirectResponse
+    public function update(Request $request, Palm $palm, SavePalm $save): JsonResponse|RedirectResponse
     {
         $this->authorizeFarm($request->user(), $palm->farm);
         $save($palm, $this->validated($request, $palm), $request->file('photo'), $request->boolean('remove_photo'));
 
-        return redirect()->route('dashboard.palms.edit', $palm)->with('status', __('site.manage.palms.saved', ['palm' => $palm->label()]));
+        return $this->done($request, __('site.manage.palms.saved', ['palm' => $palm->label()]), $palm, fn () => redirect()->route('dashboard.palms.edit', $palm));
     }
 
     /** @return array<string, mixed> */
