@@ -26,7 +26,7 @@ use Illuminate\View\View;
  */
 class DashboardController extends Controller
 {
-    public const SECTIONS = 'overview|map|requests|farm|claim|my-palms';
+    public const SECTIONS = 'overview|map|requests|farm|claim|my-palms|stats';
 
     public function __invoke(Request $request, ?string $section = null): View|RedirectResponse
     {
@@ -123,6 +123,8 @@ class DashboardController extends Controller
             'adoptions' => $adoptions,
             'farms' => $farms,
             'datesKg' => (float) $adoptions->sum(fn (Adoption $a) => $a->plan->dates_kg),
+            'paidAed' => (float) $adoptions->where('payment_status', PaymentStatus::Confirmed)->sum('amount_aed'),
+            'paidCount' => $adoptions->where('payment_status', PaymentStatus::Confirmed)->count(),
             'inbox' => $inbox,
             'map' => MapData::forPalms(
                 Palm::with('farm')->whereIn('farm_id', $farms->pluck('id'))->get(),

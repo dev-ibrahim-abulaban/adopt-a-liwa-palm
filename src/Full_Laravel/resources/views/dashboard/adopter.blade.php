@@ -4,7 +4,7 @@
     $steps = __('site.dash.adopter.steps');
     $season = $adoptions->first()?->season() ?? now()->year + 1;
 @endphp
-<x-dash.shell :user="$user" :title="$section === 'map' ? __('site.dash.adopter.where') : __('site.dash.adopter.title')" :nav="$nav">
+<x-dash.shell :user="$user" :title="match ($section) { 'map' => __('site.dash.adopter.where'), 'stats' => __('site.dash.adopter.stats_title'), default => __('site.dash.adopter.title') }" :nav="$nav">
     @if ($section === 'map')
         {{-- One header row: the title, the palms switch in the middle, and the way back. --}}
         <section class="flex flex-col rounded-2xl border border-line bg-white lg:min-h-0 lg:flex-1">
@@ -18,20 +18,52 @@
             </header>
             <div class="flex flex-col px-4 pb-4 lg:min-h-0 lg:flex-1"><div class="h-[calc(100dvh-21.5rem)] min-h-[320px] sm:h-[calc(100dvh-17rem)] overflow-hidden rounded-xl lg:h-auto lg:min-h-0 lg:flex-1" data-map='@json($map)' data-mode="mini"></div></div>
         </section>
+    @elseif ($section === 'stats')
+        <x-dash.heading :title="__('site.dash.adopter.stats_title')" :lead="__('site.dash.adopter.stats_lead')" />
+
+        <div class="mt-6 grid shrink-0 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+            <x-dash.kpi :label="__('site.dash.adopter.count')" :value="$adoptions->count()" :sub="$adoptions->map(fn ($a) => $a->palm->label())->implode(', ')" />
+            <x-dash.kpi :label="__('site.dash.adopter.farms')" :value="$farms->count()" :sub="$farms->map->tr('name')->implode(', ')" />
+            <x-dash.kpi :label="__('site.dash.adopter.paid_total')" :value="'AED '.number_format($paidAed)" :sub="__('site.dash.owner.paid_sub', ['count' => $paidCount])" tone="adopted" />
+            <x-dash.kpi :label="__('site.dash.adopter.dates')" :value="__('site.dash.adopter.dates_value', ['kg' => rtrim(rtrim(number_format($datesKg, 1), '0'), '.')])" :sub="__('site.dash.adopter.dates_sub')" tone="adopted" />
+            <x-dash.kpi :label="__('site.dash.adopter.visit')" :value="__('site.dash.adopter.visit_value', ['year' => $season])" :sub="__('site.dash.adopter.visit_sub')" tone="harvest" />
+        </div>
+
+        @if ($adoptions->isNotEmpty())
+            <section class="mt-6 flex flex-col rounded-2xl border border-line bg-white pt-5 lg:min-h-0 lg:flex-1">
+                <h2 class="px-5 pb-3 text-base font-bold">{{ __('site.dash.adopter.per_palm') }}</h2>
+                <div class="overflow-x-auto lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+                    <table class="w-full min-w-[40rem] text-sm">
+                        <thead class="sticky top-0 z-10 bg-cream text-start text-xs text-muted">
+                            <tr>
+                                @foreach (['palm', 'farm', 'plan', 'amount', 'status', 'since'] as $col)
+                                    <th class="px-5 py-3 text-start font-semibold">{{ __('site.dash.adopter.col_'.$col) }}</th>
+                                @endforeach
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-line">
+                            @foreach ($adoptions as $adoption)
+                                <tr>
+                                    <td class="px-5 py-3 font-semibold"><a href="{{ route('palms.show', $adoption->palm) }}" class="hover:underline">{{ $adoption->palm->label() }}</a></td>
+                                    <td class="px-5 py-3">{{ $adoption->palm->farm->tr('name') }}</td>
+                                    <td class="px-5 py-3">{{ $adoption->plan?->tr('name') }}</td>
+                                    <td class="px-5 py-3" dir="ltr">AED {{ number_format((float) $adoption->amount_aed) }}</td>
+                                    <td class="px-5 py-3">{{ $adoption->payment_status->getLabel() }}</td>
+                                    <td class="px-5 py-3 text-muted">{{ $adoption->created_at->translatedFormat('j M Y') }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        @endif
     @else
-    <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="flex shrink-0 flex-wrap items-end justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold sm:text-3xl">{{ __('site.dash.adopter.title') }}</h1>
             <p class="mt-1 text-muted">{{ __('site.dash.adopter.lead') }}</p>
         </div>
         <a href="{{ route('home') }}" class="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold hover:bg-cream">{{ __('site.dash.adopter.adopt_more') }}</a>
-    </div>
-
-    <div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <x-dash.kpi :label="__('site.dash.adopter.count')" :value="$adoptions->count()" :sub="$adoptions->map(fn ($a) => $a->palm->label())->implode(', ')" />
-        <x-dash.kpi :label="__('site.dash.adopter.farms')" :value="$farms->count()" :sub="$farms->map->tr('name')->implode(', ')" />
-        <x-dash.kpi :label="__('site.dash.adopter.dates')" :value="__('site.dash.adopter.dates_value', ['kg' => rtrim(rtrim(number_format($datesKg, 1), '0'), '.')])" :sub="__('site.dash.adopter.dates_sub')" tone="adopted" />
-        <x-dash.kpi :label="__('site.dash.adopter.visit')" :value="__('site.dash.adopter.visit_value', ['year' => $season])" :sub="__('site.dash.adopter.visit_sub')" tone="harvest" />
     </div>
 
     @if ($adoptions->isEmpty())
@@ -42,7 +74,7 @@
             <a href="{{ route('home') }}" class="mt-6 inline-block rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white">{{ __('site.dash.back_to_map') }}</a>
         </div>
     @else
-        <div class="mt-6 grid content-start gap-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pe-1 2xl:grid-cols-2">
+        <div class="mt-6 grid content-start gap-5 2xl:grid-cols-2">
                 @foreach ($adoptions as $adoption)
                     @php
                         $palm = $adoption->palm;

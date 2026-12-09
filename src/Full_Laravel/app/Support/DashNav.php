@@ -81,6 +81,7 @@ class DashNav
             ],
             default => [
                 $item('my-palms', __('site.dash.nav.overview_adopter')),
+                $item('stats', __('site.dash.nav.stats')),
                 $item('map', __('site.dash.nav.on_map')),
                 $messages,
             ],

@@ -57,7 +57,7 @@
 
 
     @if ($section === 'requests')
-        <div class="mt-6 grid content-start gap-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+        <div class="mt-6 grid content-start gap-6">
             @forelse ($farmRequests as $fr)
                 @php
                     [$clat, $clng] = $fr->centre();

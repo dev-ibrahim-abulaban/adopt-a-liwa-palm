@@ -83,6 +83,11 @@ class DashboardTest extends TestCase
         $this->get('/en/dashboard/people')->assertForbidden();
         $this->actingAs($this->user('adopter'))->get('/ar/dashboard')->assertOk()
             ->assertSee('نخيلي')->assertSee('وقت الحصاد');
+        // Statistics are their own screen; "My palms" holds only the palm cards.
+        $this->get('/en/dashboard')->assertDontSee('Expected dates');
+        $this->get('/en/dashboard/stats')->assertOk()->assertSee('My statistics')->assertSee('Expected dates')
+            ->assertSee('Paid so far')->assertSee('Each adoption')->assertDontSee('Message the farm');
+        $this->get('/ar/dashboard/stats')->assertOk()->assertSee('إحصائياتي');
         // The adopter's map: its title once, and a switch between their own palms and all of them.
         $this->get('/en/dashboard/map')->assertOk()->assertSee('data-map', false)
             ->assertSee('data-mine-toggle', false)->assertSee('My palms only')->assertSee('All palms');
