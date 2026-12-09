@@ -12,11 +12,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // The Filament panel has its own sign-in; the dashboard signs in at /{locale}/login.
+        // Everyone signs in at /{locale}/login and lands on the dashboard.
         $middleware->redirectGuestsTo(function (Request $request) {
-            if ($request->is('admin', 'admin/*')) {
-                return '/admin/login';
-            }
             $locale = in_array($request->segment(1), ['en', 'ar'], true) ? $request->segment(1) : 'en';
 
             return "/{$locale}/login";

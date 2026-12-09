@@ -77,20 +77,24 @@ class DashboardTest extends TestCase
 
         $this->actingAs($this->user('owner'))->get('/en/dashboard')->assertOk()
             ->assertSee('Sample family farm, Liwa')->assertDontSee('Sample farm 7');
-        $this->get('/en/dashboard/adoptions')->assertOk()->assertSee('Payment requests');
+        $this->get('/en/dashboard/adoptions')->assertOk()->assertSee('Confirm payment')->assertDontSee('Sample farm 7');
         $this->get('/en/dashboard/farm')->assertOk()->assertSee('My palms');
         $this->get('/ar/dashboard/claim')->assertOk()->assertSee('name="proof"', false);
-        $this->get('/en/dashboard/people')->assertNotFound();
+        $this->get('/en/dashboard/people')->assertForbidden();
         $this->actingAs($this->user('adopter'))->get('/ar/dashboard')->assertOk()
             ->assertSee('نخيلي')->assertSee('وقت الحصاد');
         $this->get('/en/dashboard/map')->assertOk()->assertSee('data-map', false);
         $this->get('/en/dashboard/requests')->assertNotFound();
-        $this->actingAs($this->user('keeper'))->get('/en/dashboard')->assertRedirect('/admin');
+        $this->actingAs($this->user('keeper'))->get('/en/dashboard')->assertRedirect('/en/dashboard/updates');
     }
 
-    public function test_adopters_cannot_use_the_admin_panel(): void
+    public function test_adopters_cannot_open_the_farm_screens_and_admin_is_gone(): void
     {
-        $this->actingAs($this->user('adopter'))->get('/admin')->assertForbidden();
+        $this->get('/admin')->assertNotFound();
+        $this->actingAs($this->user('adopter'));
+        foreach (['farms', 'palms', 'plans', 'adoptions', 'updates', 'harvest', 'people', 'qr-sheet'] as $screen) {
+            $this->get("/en/dashboard/{$screen}")->assertForbidden();
+        }
     }
 
     public function test_owner_moves_an_adopted_palm_to_harvest_and_the_adopter_is_told(): void

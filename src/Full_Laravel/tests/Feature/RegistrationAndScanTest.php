@@ -61,7 +61,7 @@ class RegistrationAndScanTest extends TestCase
         $this->assertAuthenticatedAs($user = User::firstWhere('email', 'sara@example.test'));
         $this->assertSame(UserRole::Adopter, $user->role);
         $this->get('/en/palms/khalas-1')->assertSee('Send adoption request');
-        $this->assertFalse($user->canAccessPanel(filament()->getPanel('admin')));
+        $this->get('/en/dashboard/palms')->assertForbidden();
     }
 
     public function test_sign_up_refuses_bad_input_and_outside_redirects(): void

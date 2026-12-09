@@ -14,7 +14,7 @@ class CreateUser extends Command
 {
     protected $signature = 'app:create-user';
 
-    protected $description = 'Create a family, keeper or team account for the admin panel';
+    protected $description = 'Create a family, keeper or team account';
 
     public function handle(): int
     {
@@ -24,7 +24,7 @@ class CreateUser extends Command
         $secret = password('Password (at least 12 characters)', required: true, validate: fn ($v) => strlen($v) >= 12 ? null : 'Use at least 12 characters.');
 
         User::updateOrCreate(['email' => $email], ['name' => $name, 'password' => $secret, 'role' => $role]);
-        $this->info("Account ready: {$email} ({$role}). Sign in at /admin.");
+        $this->info("Account ready: {$email} ({$role}). Sign in at /en/login.");
 
         return self::SUCCESS;
     }

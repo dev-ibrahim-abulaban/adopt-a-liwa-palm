@@ -2,10 +2,7 @@
 
 namespace App\Enums;
 
-use Filament\Support\Contracts\HasColor;
-use Filament\Support\Contracts\HasLabel;
-
-enum PalmStatus: string implements HasColor, HasLabel
+enum PalmStatus: string
 {
     case Available = 'available';
     case Reserved = 'reserved';

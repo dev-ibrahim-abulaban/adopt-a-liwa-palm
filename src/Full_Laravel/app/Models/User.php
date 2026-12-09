@@ -4,8 +4,6 @@ namespace App\Models;
 
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
-use Filament\Models\Contracts\FilamentUser;
-use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,12 +13,12 @@ use Illuminate\Notifications\Notifiable;
 
 /**
  * The team (super admin), farm owners, palm keepers and adopters sign in.
- * Visitors can still adopt without an account. Accounts are made by hand:
- * `php artisan app:create-user`.
+ * Visitors can still adopt without an account. Keeper and team accounts are added from
+ * the dashboard (People) or with `php artisan app:create-user`.
  */
 #[Fillable(['name', 'email', 'phone', 'password', 'role'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -32,11 +30,6 @@ class User extends Authenticatable implements FilamentUser
             'password' => 'hashed',
             'role' => UserRole::class,
         ];
-    }
-
-    public function canAccessPanel(Panel $panel): bool
-    {
-        return $this->role instanceof UserRole && $this->role->usesAdminPanel();
     }
 
     /** Farms this user owns. */

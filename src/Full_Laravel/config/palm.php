@@ -12,7 +12,7 @@ return [
     // Language in QR links: ar suits most festival visitors, judges use en.
     'qr_locale' => env('PALM_QR_LOCALE', 'ar'),
 
-    // The plan a newly approved farm starts with; the owner changes it in /admin.
+    // The plan a newly approved farm starts with; the owner changes it in the dashboard (Plans).
     'default_plan' => [
         'price_aed' => (float) env('DEFAULT_PLAN_PRICE_AED', 100),
         'dates_kg' => (float) env('DEFAULT_PLAN_DATES_KG', 5),

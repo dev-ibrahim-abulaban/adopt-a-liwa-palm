@@ -2,9 +2,7 @@
 
 namespace App\Enums;
 
-use Filament\Support\Contracts\HasLabel;
-
-enum PaymentMethod: string implements HasLabel
+enum PaymentMethod: string
 {
     case Link = 'link';
     case Cash = 'cash';
