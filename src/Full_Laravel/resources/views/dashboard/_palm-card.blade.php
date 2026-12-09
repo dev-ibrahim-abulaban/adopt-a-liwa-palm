@@ -46,13 +46,75 @@
     @endif
 
     {{-- Adoption --}}
-    <details class="{{ $section }}" @if ($adoption) open @endif>
+    <details class="{{ $section }}" open>
         <summary class="{{ $summary }}">{{ __('site.farm_map.adoption') }}
             @if ($adoption) <x-status-badge :status="$palm->status" :label="$adoption->payment_status->getLabel()" /> @endif
         </summary>
         <div class="grid gap-3 border-t border-line px-4 py-3 text-sm">
             @if (! $adoption)
                 <p class="text-muted">{{ __('site.farm_map.no_adoption') }}</p>
+                @if ($palm->status === \App\Enums\PalmStatus::Available)
+                    @if ($plans->isEmpty())
+                        <p class="text-xs text-muted">{{ __('site.adopt_for.no_plans') }}</p>
+                    @else
+                        <details class="rounded-xl bg-adopted-soft/60 p-3" data-adopt-for>
+                            <summary class="cursor-pointer text-sm font-bold text-adopted">{{ __('site.adopt_for.title') }}</summary>
+                            <form method="POST" action="{{ route('dashboard.farm.adopt', $palm) }}" data-card-form class="mt-3 grid gap-3">
+                                @csrf
+                                <p class="text-xs text-muted">{{ __('site.adopt_for.lead') }}</p>
+                                <input type="hidden" name="adopter_id" value="" data-person-id>
+                                <div data-person-picker data-url="{{ route('dashboard.farm.adopters') }}" data-none="{{ __('site.adopt_for.no_match') }}">
+                                    <label class="sr-only" for="card-person">{{ __('site.adopt_for.search') }}</label>
+                                    <div class="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-2">
+                                        <svg class="size-4 shrink-0 text-muted" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4" stroke-linecap="round"/></svg>
+                                        <input id="card-person" type="search" autocomplete="off" placeholder="{{ __('site.adopt_for.search') }}" data-person-search class="min-w-0 flex-1 bg-transparent text-sm outline-none">
+                                    </div>
+                                    <ul data-person-results class="mt-1 grid gap-1"></ul>
+                                    <div data-person-chosen hidden class="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-adopted/30">
+                                        <span><span class="text-xs text-muted">{{ __('site.adopt_for.chosen') }}:</span> <span class="font-semibold" data-person-name></span></span>
+                                        <button type="button" data-person-clear class="text-xs font-semibold text-adopted hover:underline">{{ __('site.adopt_for.change') }}</button>
+                                    </div>
+                                </div>
+                                <fieldset class="grid gap-2" data-new-person>
+                                    <legend class="text-xs font-bold">{{ __('site.adopt_for.new_person') }}</legend>
+                                    <x-field name="visitor_name" :label="__('site.manage.adoptions.name')" maxlength="120" />
+                                    <x-field name="visitor_phone" type="tel" :label="__('site.manage.adoptions.phone')" maxlength="40" />
+                                    <x-field name="visitor_email" type="email" :label="__('site.manage.adoptions.email')" maxlength="200" />
+                                </fieldset>
+                                <x-field name="gift_for" :label="__('site.manage.adoptions.gift_for')" maxlength="120" />
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label for="card-plan" class="block text-sm font-medium text-stone-800">{{ __('site.adopt_for.plan') }}</label>
+                                        <select id="card-plan" name="plan_id" data-plan-select class="mt-1 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm">
+                                            @foreach ($plans as $plan)
+                                                <option value="{{ $plan->id }}" data-price="{{ (float) $plan->price_aed }}">{{ $plan->tr('name') }} · AED {{ number_format((float) $plan->price_aed) }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="card-adopt-amount" class="block text-sm font-medium text-stone-800">{{ __('site.adopt_for.amount') }}</label>
+                                        <input id="card-adopt-amount" name="amount_aed" type="number" min="0" step="0.01" required value="{{ (float) $plans->first()->price_aed }}" data-plan-amount
+                                               class="mt-1 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="card-method" class="block text-sm font-medium text-stone-800">{{ __('site.adopt_for.method') }}</label>
+                                    <select id="card-method" name="payment_method" class="mt-1 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm">
+                                        @foreach (\App\Enums\PaymentMethod::cases() as $method)
+                                            <option value="{{ $method->value }}" @selected($method === \App\Enums\PaymentMethod::Cash)>{{ $method->getLabel() }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <label class="flex items-start gap-2 text-sm">
+                                    <input type="hidden" name="paid" value="0">
+                                    <input type="checkbox" name="paid" value="1" checked class="mt-1 accent-[#2E7D4F]">
+                                    <span><span class="font-semibold">{{ __('site.adopt_for.paid') }}</span><span class="block text-xs text-muted">{{ __('site.adopt_for.paid_hint') }}</span></span>
+                                </label>
+                                <button class="justify-self-start rounded-full bg-adopted px-5 py-2 text-sm font-semibold text-white hover:bg-[#25653f]">{{ __('site.adopt_for.submit') }}</button>
+                            </form>
+                        </details>
+                    @endif
+                @endif
             @else
                 <div>
                     <p class="font-semibold">{{ $who }}

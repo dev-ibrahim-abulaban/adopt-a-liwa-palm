@@ -36,6 +36,11 @@ class DashboardController extends Controller
             return redirect()->route('dashboard.updates.index');
         }
 
+        // The team opens any farm's "My farm" map (from Farms), to act on its palms.
+        if ($user->isTeam() && $section === 'farm') {
+            return $this->owner($request, $user, $section);
+        }
+
         $sections = DashNav::sections($user);
         $section ??= $sections[0];
         abort_unless(in_array($section, $sections, true), 404);
@@ -77,7 +82,7 @@ class DashboardController extends Controller
 
     private function owner(Request $request, User $user, string $section): View
     {
-        $farms = $user->farms()->orderBy('id')->get();
+        $farms = $user->isTeam() ? Farm::onMap()->orderBy('id')->get() : $user->farms()->orderBy('id')->get();
         $farm = $farms->firstWhere('id', $request->integer('farm')) ?? $farms->first();
         $inbox = Conversation::inbox($user);
         $data = ['user' => $user, 'section' => $section, 'farms' => $farms, 'farm' => $farm, 'inbox' => $inbox];

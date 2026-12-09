@@ -57,6 +57,8 @@ Route::prefix('{locale}')
                 Route::put('/farms/{farm}', [FarmsController::class, 'update'])->name('farms.update');
 
                 Route::get('/farm/palms/{palm}', FarmPalmController::class)->name('farm.palm');
+                Route::post('/farm/palms/{palm}/adopt', [FarmPalmController::class, 'adopt'])->name('farm.adopt');
+                Route::get('/farm/adopters', [FarmPalmController::class, 'adopters'])->middleware('throttle:60,1')->name('farm.adopters');
                 Route::get('/palms', [PalmsController::class, 'index'])->name('palms.index');
                 Route::get('/palms/new', [PalmsController::class, 'create'])->name('palms.create');
                 Route::post('/palms', [PalmsController::class, 'store'])->name('palms.store');

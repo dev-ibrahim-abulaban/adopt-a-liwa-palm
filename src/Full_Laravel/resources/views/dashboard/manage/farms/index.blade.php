@@ -3,15 +3,15 @@
     <x-dash.heading :title="__('site.manage.farms.title')" :lead="__('site.manage.farms.lead')"
                     :action="$user->isTeam() ? __('site.manage.farms.new') : null" :action-href="route('dashboard.farms.create')" />
 
-    <section class="mt-6 rounded-2xl border border-line bg-white pt-5">
+    <section class="mt-6 flex flex-col rounded-2xl border border-line bg-white pt-5 lg:min-h-0 lg:flex-1">
         <x-dash.search :placeholder="__('site.manage.farms.search')">
             @if ($user->isTeam())
                 <x-dash.filter name="sample" :label="__('site.manage.farms.is_sample')" :options="['1' => __('site.manage.yes'), '0' => __('site.manage.no')]" />
             @endif
         </x-dash.search>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             <table class="w-full min-w-[860px] text-sm">
-                <thead class="bg-cream text-xs text-muted">
+                <thead class="sticky top-0 z-10 bg-cream text-xs text-muted">
                     <tr>
                         <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.dash.admin.farm') }}</th>
                         <th class="px-5 py-2.5 text-start font-semibold">{{ __('site.dash.admin.owner') }}</th>
@@ -51,6 +51,7 @@
                                         <button class="whitespace-nowrap rounded-full border border-line px-2.5 py-1 text-xs font-semibold hover:bg-cream">{{ __('site.dash.scan.run') }}</button>
                                     </form>
                                     <a href="{{ route('dashboard.palms.index', ['farm' => $farm->id]) }}" class="whitespace-nowrap rounded-full border border-line px-2.5 py-1 text-xs font-semibold hover:bg-cream">{{ __('site.manage.nav.palms') }}</a>
+                                    <a href="{{ route('dashboard', ['section' => 'farm', 'farm' => $farm->id]) }}" class="whitespace-nowrap rounded-full border border-line px-3 py-1 text-xs font-semibold hover:bg-cream">{{ __('site.manage.farms.open_map') }}</a>
                                     <a href="{{ route('dashboard.farms.edit', $farm) }}" class="whitespace-nowrap rounded-full bg-ink px-3 py-1 text-xs font-semibold text-white hover:bg-black">{{ __('site.manage.edit') }}</a>
                                 </div>
                             </td>

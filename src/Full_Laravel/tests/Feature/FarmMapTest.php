@@ -10,6 +10,7 @@ use App\Models\Palm;
 use App\Models\PalmUpdate;
 use App\Models\Plan;
 use App\Models\User;
+use App\Support\DashNav;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\SampleFarmSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -126,5 +127,99 @@ class FarmMapTest extends TestCase
         $this->get($this->card($palm))->assertSee('Pollinated today');
         $this->deleteJson("/en/dashboard/updates/{$update->id}")->assertOk();
         $this->assertModelMissing($update);
+    }
+
+    public function test_the_owner_gives_a_palm_to_an_adopter_account_who_then_sees_it(): void
+    {
+        $farm = Farm::firstWhere('slug', 'sample-farm');
+        $plan = Plan::active()->where('farm_id', $farm->id)->first();
+        $adopter = $this->user('adopter');
+        $palm = $this->palm(3);
+        $this->assertSame(PalmStatus::Available, $palm->status);
+        $this->actingAs($this->user('owner'));
+
+        // The card offers it, and the adopter search finds accounts by name, email or phone (adopters only).
+        $this->get($this->card($palm))->assertSee('Give this palm to someone');
+        $this->getJson('/en/dashboard/farm/adopters?q=adopter@')->assertOk()->assertJsonPath('people.0.id', $adopter->id);
+        $this->assertSame([], $this->getJson('/en/dashboard/farm/adopters?q=owner')->json('people'));
+
+        $this->postJson("/en/dashboard/farm/palms/{$palm->slug}/adopt", [
+            'adopter_id' => $adopter->id, 'plan_id' => $plan->id, 'amount_aed' => 150, 'payment_method' => 'cash', 'paid' => '1',
+        ])->assertOk()->assertJsonPath('palm.s', 'adopted');
+
+        $adoption = Adoption::where('palm_id', $palm->id)->sole();
+        $this->assertSame($adopter->id, $adoption->adopter_id);
+        $this->assertSame(PaymentStatus::Confirmed, $adoption->payment_status);
+        $this->assertSame('150.00', $adoption->amount_aed);
+        $this->assertSame($adopter->email, $adoption->visitor_email);
+
+        // One live adoption per palm: it cannot be given again.
+        $this->postJson("/en/dashboard/farm/palms/{$palm->slug}/adopt", [
+            'visitor_name' => 'Someone else', 'visitor_phone' => '0500000000', 'plan_id' => $plan->id, 'amount_aed' => 100, 'payment_method' => 'cash',
+        ])->assertUnprocessable()->assertJsonValidationErrors('palm');
+
+        // The adopter sees the palm on their dashboard and can talk with the farm.
+        $this->actingAs($adopter)->get('/en/dashboard')->assertOk()->assertSee($palm->code);
+        $this->postJson("/en/dashboard/chat/{$farm->id}/{$adopter->id}", ['body' => 'Thank you'])->assertCreated();
+    }
+
+    public function test_a_new_person_without_payment_holds_the_palm_until_it_is_confirmed(): void
+    {
+        $farm = Farm::firstWhere('slug', 'sample-farm');
+        $plan = Plan::active()->where('farm_id', $farm->id)->first();
+        $palm = $this->palm(4);
+        $url = "/en/dashboard/farm/palms/{$palm->slug}/adopt";
+        $base = ['plan_id' => $plan->id, 'amount_aed' => 100, 'payment_method' => 'cash', 'paid' => '0'];
+        $this->actingAs($this->user('owner'));
+
+        $this->postJson($url, $base)->assertUnprocessable()->assertJsonValidationErrors('visitor_name');
+        $this->postJson($url, [...$base, 'visitor_name' => 'Mariam'])->assertUnprocessable()->assertJsonValidationErrors('visitor_phone');
+        $this->postJson($url, [...$base, 'adopter_id' => $this->user('owner2')->id])->assertUnprocessable()->assertJsonValidationErrors('adopter_id');
+
+        $this->postJson($url, [...$base, 'visitor_name' => 'Mariam Ali', 'visitor_phone' => '0501112222'])
+            ->assertOk()->assertJsonPath('palm.s', 'reserved');
+        $adoption = Adoption::where('palm_id', $palm->id)->sole();
+        $this->assertNull($adoption->adopter_id);
+        $this->assertSame(PaymentStatus::Pending, $adoption->payment_status);
+
+        // Another owner, an adopter and a keeper cannot give palms.
+        $this->actingAs($this->user('owner2'))->postJson("/en/dashboard/farm/palms/{$this->palm(5)->slug}/adopt", [...$base, 'visitor_name' => 'X', 'visitor_phone' => '1'])->assertForbidden();
+        $this->actingAs($this->user('adopter'))->getJson('/en/dashboard/farm/adopters?q=ad')->assertForbidden();
+        $this->actingAs($this->user('keeper'))->getJson('/en/dashboard/farm/adopters?q=ad')->assertForbidden();
+    }
+
+    public function test_the_team_opens_any_farm_on_the_map(): void
+    {
+        $farm2 = Farm::firstWhere('slug', 'sample-farm-2');
+        $this->actingAs($this->user('admin'))->get('/en/dashboard/farms')->assertSee('Palms on the map');
+        $this->get("/en/dashboard/farm?farm={$farm2->id}")->assertOk()->assertSee('data-farm-map', false)->assertSee($farm2->name_en);
+        $this->get($this->card($this->palm(3, 'sample-farm-2')))->assertOk();
+    }
+
+    public function test_keeper_updates_reach_the_adopter_and_messages_count_as_unread(): void
+    {
+        $farm = Farm::firstWhere('slug', 'sample-farm');
+        $adopter = $this->user('adopter');
+        $palm = $this->palm(8); // the demo adopter's palm
+        $keeper = $this->user('keeper');
+
+        $this->actingAs($keeper)->post('/en/dashboard/updates', ['farm_id' => $farm->id, 'palm_number' => 8, 'text_en' => 'Bunches tied today'])
+            ->assertRedirect('/en/dashboard/updates');
+        $update = PalmUpdate::where('text_en', 'Bunches tied today')->sole();
+        $this->put("/en/dashboard/updates/{$update->id}", ['farm_id' => $farm->id, 'palm_number' => 8, 'text_en' => 'Bunches tied and covered'])
+            ->assertRedirect('/en/dashboard/updates');
+        $this->assertSame('Bunches tied and covered', $update->fresh()->text_en);
+
+        $this->actingAs($adopter)->get('/en/dashboard')->assertSee('Bunches tied and covered');
+        $this->get('/en/palms/'.$palm->slug)->assertSee('Bunches tied and covered');
+        $this->actingAs($this->user('owner'))->get($this->card($palm))->assertSee('Bunches tied and covered');
+
+        // A message from the owner shows as unread for the adopter until they open it.
+        $this->postJson("/en/dashboard/chat/{$farm->id}/{$adopter->id}", ['body' => 'Harvest on Saturday'])->assertCreated();
+        $badge = fn () => collect(DashNav::items($adopter->fresh(), DashNav::counts($adopter->fresh())))
+            ->firstWhere(1, __('site.dash.nav.messages'))[2];
+        $this->assertGreaterThanOrEqual(1, $badge());
+        $this->actingAs($adopter)->get('/en/dashboard/messages')->assertOk()->assertSee('Harvest on Saturday');
+        $this->assertNull($badge());
     }
 }
