@@ -159,7 +159,7 @@ class FarmMapTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('palm');
 
         // The adopter sees the palm on their dashboard and can talk with the farm.
-        $this->actingAs($adopter)->get('/en/dashboard')->assertOk()->assertSee($palm->code);
+        $this->actingAs($adopter)->get('/en/dashboard/my-palms')->assertOk()->assertSee($palm->code);
         $this->postJson("/en/dashboard/chat/{$farm->id}/{$adopter->id}", ['body' => 'Thank you'])->assertCreated();
     }
 
@@ -210,7 +210,7 @@ class FarmMapTest extends TestCase
             ->assertRedirect('/en/dashboard/updates');
         $this->assertSame('Bunches tied and covered', $update->fresh()->text_en);
 
-        $this->actingAs($adopter)->get('/en/dashboard')->assertSee('Bunches tied and covered');
+        $this->actingAs($adopter)->get('/en/dashboard/my-palms')->assertSee('Bunches tied and covered');
         $this->get('/en/palms/'.$palm->slug)->assertSee('Bunches tied and covered');
         $this->actingAs($this->user('owner'))->get($this->card($palm))->assertSee('Bunches tied and covered');
 

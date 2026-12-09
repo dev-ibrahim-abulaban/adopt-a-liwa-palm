@@ -80,8 +80,8 @@ class DashNav
                 $link('dashboard.updates.index', 'updates', __('site.manage.nav.updates')),
             ],
             default => [
-                $item('my-palms', __('site.dash.nav.overview_adopter')),
                 $item('stats', __('site.dash.nav.stats')),
+                $item('my-palms', __('site.dash.nav.overview_adopter')),
                 $item('map', __('site.dash.nav.on_map')),
                 $messages,
             ],

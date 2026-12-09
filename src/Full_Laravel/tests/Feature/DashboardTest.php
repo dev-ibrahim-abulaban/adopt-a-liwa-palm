@@ -81,10 +81,11 @@ class DashboardTest extends TestCase
         $this->get('/en/dashboard/farm')->assertOk()->assertSee('data-farm-map', false)->assertSee('Number, code, variety or adopter');
         $this->get('/ar/dashboard/claim')->assertOk()->assertSee('name="proof"', false);
         $this->get('/en/dashboard/people')->assertForbidden();
-        $this->actingAs($this->user('adopter'))->get('/ar/dashboard')->assertOk()
+        $this->actingAs($this->user('adopter'))->get('/ar/dashboard/my-palms')->assertOk()
             ->assertSee('نخيلي')->assertSee('وقت الحصاد');
-        // Statistics are their own screen; "My palms" holds only the palm cards.
-        $this->get('/en/dashboard')->assertDontSee('Expected dates');
+        // Statistics are the adopter's main screen; "My palms" holds only the palm cards.
+        $this->get('/en/dashboard/my-palms')->assertDontSee('Expected dates');
+        $this->get('/en/dashboard')->assertOk()->assertSee('My statistics');
         $this->get('/en/dashboard/stats')->assertOk()->assertSee('My statistics')->assertSee('Expected dates')
             ->assertSee('Paid so far')->assertSee('Each adoption')->assertDontSee('Message the farm');
         $this->get('/ar/dashboard/stats')->assertOk()->assertSee('إحصائياتي');
@@ -204,6 +205,6 @@ class DashboardTest extends TestCase
         ])->assertRedirect();
 
         $this->assertSame($adopter->id, Adoption::latest('id')->first()->adopter_id);
-        $this->get('/en/dashboard')->assertOk()->assertSee('Palm 5')->assertSee('Waiting for payment');
+        $this->get('/en/dashboard/my-palms')->assertOk()->assertSee('Palm 5')->assertSee('Waiting for payment');
     }
 }
