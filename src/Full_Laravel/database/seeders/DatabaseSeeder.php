@@ -16,8 +16,9 @@ class DatabaseSeeder extends Seeder
             $this->command->call('palms:scan');
         }
 
-        // Local demo accounts and sample adoptions only. Real accounts: php artisan app:create-user
-        if (app()->environment('local', 'testing')) {
+        // Demo accounts and sample adoptions: locally, in tests, or on a demo host (DEMO_DATA=true).
+        // Real accounts: php artisan app:create-user
+        if (app()->environment('local', 'testing') || config('app.demo')) {
             $this->call(DemoSeeder::class);
         }
     }

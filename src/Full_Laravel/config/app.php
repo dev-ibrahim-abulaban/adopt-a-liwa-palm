@@ -42,6 +42,13 @@ return [
     'debug' => (bool) env('APP_DEBUG', false),
 
     /*
+    | Demo data (sample adoptions and the demo accounts with the password
+    | "password", shown on the sign-in page). Always on locally; on a public
+    | demo host set DEMO_DATA=true. Never on a real launch.
+    */
+    'demo' => env('APP_ENV') === 'local' || (bool) env('DEMO_DATA', false),
+
+    /*
     |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------

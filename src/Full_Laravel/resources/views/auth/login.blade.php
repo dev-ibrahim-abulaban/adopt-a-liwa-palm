@@ -35,7 +35,7 @@
                     </a>
                 </div>
 
-                @if (app()->environment('local'))
+                @if (config('app.demo'))
                     <section class="mt-8 rounded-2xl border border-dashed border-line p-4">
                         <h2 class="text-sm font-bold">{{ __('site.auth.demo_title') }}</h2>
                         <p class="mt-1 text-xs text-muted">{{ __('site.auth.demo_hint') }}</p>

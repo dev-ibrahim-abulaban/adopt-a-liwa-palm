@@ -12,6 +12,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Behind a host's proxy (Render and the like): TRUSTED_PROXIES=* so links stay https.
+        if ($proxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : explode(',', $proxies));
+        }
         // Everyone signs in at /{locale}/login and lands on the dashboard.
         $middleware->redirectGuestsTo(function (Request $request) {
             $locale = in_array($request->segment(1), ['en', 'ar'], true) ? $request->segment(1) : 'en';

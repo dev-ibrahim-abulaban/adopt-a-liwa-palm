@@ -1,0 +1,27 @@
+# Render Blueprint: a live demo of the Laravel version (src/Full_Laravel).
+# In Render: New > Blueprint, pick this repository, Apply. It rebuilds by
+# itself every time main changes. See src/Full_Laravel/README.md, "Deploy on Render".
+services:
+  - type: web
+    name: adopt-a-liwa-palm
+    runtime: docker
+    plan: free
+    branch: main
+    rootDir: src/Full_Laravel
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: commit
+    healthCheckPath: /up
+    envVars:
+      - key: APP_KEY
+        generateValue: true
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: DB_CONNECTION
+        value: sqlite
+      - key: TRUSTED_PROXIES
+        value: "*"
+      - key: DEMO_DATA
+        value: "true"

@@ -19,7 +19,8 @@ use Illuminate\Support\Str;
  * Local demo only: three sign-in accounts (super admin, farm owner,
  * adopter), a keeper, sample adoptions spread over the farms so the map
  * has every colour, and a conversation between the owner and the adopter.
- * All demo accounts use the password "password". Never run in production.
+ * All demo accounts use the password "password". Only locally or on a
+ * public demo host that starts fresh (DEMO_DATA=true); never on a real launch.
  */
 class DemoSeeder extends Seeder
 {

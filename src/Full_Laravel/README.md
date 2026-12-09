@@ -83,6 +83,23 @@ Every palm on the map comes from a scan of satellite imagery, not from manual en
 - Each part of the dashboard is its own screen at `/{locale}/dashboard/{section}`: super admin (overview, farms, map, adoptions, people, plot requests), farm owner (overview, my farm, payment requests, messages, my plot request) and adopter (my palms, map, messages).
 - Farm owners and adopters chat on `/{locale}/dashboard/messages`.
 
+## Deploy on Render (live demo)
+
+`render.yaml` at the repository root describes a free Render web service built from `src/Full_Laravel/Dockerfile`. It rebuilds by itself each time `main` changes, so merging a pull request updates the live demo.
+
+1. Sign in at render.com with GitHub and allow it to read this repository.
+2. New > Blueprint, pick the repository, then Apply. The first build takes a few minutes.
+3. Open the `onrender.com` link Render shows and send it around.
+
+What to know about the free plan:
+
+- It sleeps after 15 minutes without visits; the next visit wakes it in about a minute.
+- Its disk is wiped on every deploy, restart and sleep. `deploy/start.sh` starts each time from a clean demo: migrations, the 7 sample farms and the demo accounts (`DEMO_DATA=true`, password `password`, buttons on the sign-in page). Uploaded photos and new adoptions do not last.
+- The satellite palm scan runs in the background after the server starts, so the palms (and the sample adoptions) show up on the map a minute or two after waking.
+- Anyone with the link can sign in with a demo account, the admin one included. That is fine for a demo that resets itself; turn `DEMO_DATA` off before any real use.
+- The imagery is Esri World Imagery, under the terms in "Satellite palm scan" above: a pilot and demo only.
+- Plans and limits change: check render.com/pricing.
+
 ## Test
 
 ```bash
