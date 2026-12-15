@@ -2,7 +2,7 @@
 
 A 2-minute walkthrough of Adopt a Liwa Palm, recorded from the running app (English, captions on screen).
 
-https://github.com/dev-ibrahim-abulaban/adopt-a-liwa-palm/raw/main/docs/demo/adopt-a-liwa-palm-explainer-720p.mp4
+**Play in the browser:** https://cdn.jsdelivr.net/gh/dev-ibrahim-abulaban/adopt-a-liwa-palm@f7ac0c4ba9f3008d4d36f258ba1cd087a3276b11/docs/demo/adopt-a-liwa-palm-explainer-720p.mp4
 
 [![Adopt a Liwa Palm: demo video](poster.png)](adopt-a-liwa-palm-explainer-720p.mp4)
 
