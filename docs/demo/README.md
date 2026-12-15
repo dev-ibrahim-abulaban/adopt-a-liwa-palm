@@ -2,7 +2,7 @@
 
 A 2-minute walkthrough of Adopt a Liwa Palm, recorded from the running app (English, captions on screen).
 
-**Play in the browser:** https://cdn.jsdelivr.net/gh/dev-ibrahim-abulaban/adopt-a-liwa-palm@514da2a/docs/demo/video.mp4
+**Play in the browser:** https://cdn.jsdelivr.net/gh/dev-ibrahim-abulaban/adopt-a-liwa-palm@v1/docs/demo/video.mp4
 
 [![Adopt a Liwa Palm: demo video](poster.png)](video.mp4)
 
