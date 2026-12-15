@@ -4,6 +4,8 @@ Adopt a named date palm on a family farm in Liwa, follow it through the year, an
 
 **Tatweer Hackathon 2026 · Track 2: Community · Team Return zero**
 
+**Demo video:** [watch the 2-minute walkthrough of the working core](docs/demo/README.md)
+
 ## The problem
 
 - Liwa's date-farm families are reported to sell surplus dried dates in bulk for about AED 6 per kg ([The National](https://thenationalnews.com/uae/heritage/uae-farmers-present-their-wares-at-the-liwa-date-auction-1.665157)).
