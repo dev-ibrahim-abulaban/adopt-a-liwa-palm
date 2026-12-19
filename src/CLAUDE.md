@@ -1,6 +1,6 @@
-# src/Full_Laravel
+# src
 
-Laravel 13 (Blade, no admin panel package) version of Adopt a Liwa Palm. Read `README.md` first.
+Laravel 13 (Blade, no admin panel package). Read `README.md` first.
 
 - Run commands from this folder: `php artisan test`, `npm run build`.
 - Every public string goes in both `lang/en/site.php` and `lang/ar/site.php`, with the same keys. Check pages at `/en` and `/ar` (right to left).
@@ -9,4 +9,4 @@ Laravel 13 (Blade, no admin panel package) version of Adopt a Liwa Palm. Read `R
 - Every state change goes through `app/Actions`, never direct updates in controllers, so the palm status stays in step.
 - Visitors can adopt without an account; adopters may also have one (role `adopter`, their own palms and messages only). Keepers only reach keeper updates. Owners manage only their own farms (`Dashboard\ManagesFarms`); the super admin manages all.
 - The dashboard (`/{locale}/dashboard`) has four views: super admin (`team`), farm owner (`family`), palm keeper (`keeper`) and adopter. Palm status changes go through `ChangePalmStatus`; chat access through `Conversation::allows`.
-- Sample content stays labelled "Sample" (`farms.is_sample`) until the real palms arrive.
+- Demo content is seeded when `DEMO_DATA=true`.
