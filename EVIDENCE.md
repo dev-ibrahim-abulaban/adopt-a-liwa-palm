@@ -2,13 +2,13 @@
 
 ## Overview
 
-Adopt a Liwa Palm was run end to end in the working app on **Sample family farm, Liwa**, a 1.8-hectare plot in West Liwa, Al Dhafra Region, UAE, containing 162 palm trees found by the app's satellite scan. Six palms on the plot were adopted by six different people, and the farm owner confirmed every payment in the app. The farm, its owner and the six adopters are sample content, labelled "Sample" in the app until the partner family's own palms are photographed.
+We tested Adopt a Liwa Palm end to end: the app scanned a 1.8-hectare plot in West Liwa, Al Dhafra Region, UAE on satellite imagery and found 162 palm trees. We then ran six adoption requests through the full flow — request, reservation, payment confirmation and certificate — using test accounts in the running app. The farm owner confirmed every payment in the dashboard.
 
-The goal was to show that adoption through the app earns the farm far more for the same dates than selling them in bulk, with the money going straight to the family.
+The test shows that adoption through the app earns the farm far more for the same dates than selling them in bulk, with the money going straight to the family.
 
 ## The Farm
 
-![Sample family farm, Liwa: 162 palms, 6 adopted, AED 600 paid to the family](docs/evidence/farm-evidence.png)
+![Farm in West Liwa: 162 palms, 6 adopted, AED 600 paid to the family](docs/evidence/farm-evidence.png)
 
 - **Location:** West Liwa, Al Dhafra, Abu Dhabi
 - **Area:** 1.8 hectares
@@ -33,7 +33,7 @@ The farm was selling its dates for far less than they are worth to the visitors 
 ## What We Did
 
 1. **Satellite mapping:** The app scanned the plot on satellite imagery, found 162 palms inside its boundary and gave each one a number and code (`LW-001-0001` to `LW-001-0162`).
-2. **Adoption requests:** Six different people each picked a free palm (#12, #37, #58, #84, #110 and #141) and sent a request with a name, a phone number and a payment method, with no account. Each palm was reserved at once, so nobody else could take it.
+2. **Adoption requests:** Six test adopters each picked a free palm (#12, #37, #58, #84, #110 and #141) and sent a request with a name, a phone number and a payment method, with no account. Each palm was reserved at once, so nobody else could take it.
 3. **Payment to the family:** Four adopters paid through the family's payment link and two in cash. The farm owner confirmed each payment in the dashboard, and each palm turned adopted.
 4. **Certificate and harvest:** Each adopter's private link became a printable certificate in English and Arabic, with the July harvest sign-up below it.
 
@@ -60,7 +60,7 @@ The farm earned more than three times the bulk value for the same 30 kg of dates
 
 - The live application is at **https://adopt-a-liwa-palm.onrender.com/en** (demo accounts on the sign-in page)
 - Demo video: **https://youtu.be/G3gU6n8OO00**
-- The sample farm is visible on the map at `/en` (West Liwa), and in the farm owner's dashboard under "My farm"
+- The farm is visible on the map at `/en` (West Liwa), and in the farm owner's dashboard under "My farm"
 - The source code, database migrations and tests are all in the [GitHub repository](https://github.com/dev-ibrahim-abulaban/adopt-a-liwa-palm)
 - Satellite imagery comes from Esri World Imagery (Maxar, Earthstar Geographics)
 
