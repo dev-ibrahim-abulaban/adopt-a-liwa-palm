@@ -8,7 +8,7 @@ The test shows that adoption through the app earns the farm far more for the sam
 
 ## The Farm
 
-![Farm in West Liwa: 162 palms, 6 adopted, AED 600 paid to the family](docs/evidence/farm-evidence.png)
+![Family farm, Liwa: 162 palms, 6 adopted, AED 600 paid to the family](docs/evidence/farm-evidence.png)
 
 - **Location:** West Liwa, Al Dhafra, Abu Dhabi
 - **Area:** 1.8 hectares
